@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Course Recommendations — AI Career Companion</title>
+  <meta name="description" content="AI-recommended courses based on your skill gaps and career goals.">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .courses-page { padding: 5.5rem 0 3rem; }
+    .filter-row { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1.75rem; }
+    .filter-chip { background: var(--glass); border: 1px solid var(--glass-border); color: var(--text-secondary); padding: 0.5rem 1rem; border-radius: 10px; font-size: 0.85rem; font-weight: 600; cursor: pointer; transition: var(--transition); }
+    .filter-chip:hover { border-color: var(--accent); color: var(--accent); }
+    .filter-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .course-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1.25rem; }
+    .course-card { padding: 1.5rem; display: flex; flex-direction: column; gap: 0.6rem; transition: var(--transition); }
+    .course-card:hover { transform: translateY(-3px); border-color: rgba(108,99,255,0.3); box-shadow: 0 8px 32px rgba(108,99,255,0.12); }
+    .course-platform { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent-2); }
+    .course-title { font-size: 1.05rem; font-weight: 700; }
+    .course-meta { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    .course-reason { font-size: 0.82rem; color: var(--text-secondary); display: flex; align-items: flex-start; gap: 0.35rem; }
+    .course-reason::before { content: "💡"; flex-shrink: 0; }
+    .rating-stars { color: #f59e0b; font-size: 0.85rem; letter-spacing: 1px; }
+    .course-link { display: inline-flex; align-items: center; gap: 0.3rem; color: var(--accent); font-size: 0.82rem; font-weight: 600; text-decoration: none; margin-top: auto; padding-top: 0.5rem; }
+    .course-link:hover { text-decoration: underline; }
+    .based-on { margin-bottom: 1.5rem; }
+    .based-on-label { font-size: 0.82rem; color: var(--text-muted); margin-bottom: 0.5rem; }
+  </style>
+</head>
+<body>
+<div class="bg-gradient"></div>
+
+<nav class="navbar">
+  <a class="navbar-brand" href="index.html">⚡ AI Career Companion</a>
+  <div class="navbar-links">
+    <a href="dashboard.html" class="nav-link">Dashboard</a>
+    <a href="mentor.html" class="nav-link">AI Mentor</a>
+    <a href="courses.html" class="nav-link active">Courses</a>
+    <a href="resume-builder.html" class="nav-link">Resume</a>
+    <a href="roadmap.html" class="nav-link">Roadmap</a>
+    <a href="skills.html" class="nav-link">Skills</a>
+    <a href="internships.html" class="nav-link">Browse</a>
+    <a href="profile.html" class="nav-link">Profile</a>
+    <button class="btn btn-secondary btn-sm" onclick="logout()">Sign Out</button>
+  </div>
+</nav>
+
+<div class="page courses-page">
+  <div class="container">
+    <h1 style="margin-bottom:0.3rem">📚 Course Recommendations</h1>
+    <p style="color:var(--text-secondary);margin-bottom:1.5rem">AI-curated courses based on your skill gaps and career goals</p>
+
+    <div class="filter-row" id="filters">
+      <button class="filter-chip active" onclick="filterCourses('all', this)">🎓 All</button>
+      <button class="filter-chip" onclick="filterCourses('beginner', this)">🟢 Beginner</button>
+      <button class="filter-chip" onclick="filterCourses('intermediate', this)">🟡 Intermediate</button>
+      <button class="filter-chip" onclick="filterCourses('advanced', this)">🔴 Advanced</button>
+    </div>
+
+    <div class="based-on" id="based-on"></div>
+    <div class="course-grid" id="course-grid">
+      <div class="card course-card"><div class="skeleton" style="height:20px;width:40%;margin-bottom:8px"></div><div class="skeleton" style="height:16px;width:70%;margin-bottom:12px"></div><div class="skeleton" style="height:14px;width:100%"></div></div>
+      <div class="card course-card"><div class="skeleton" style="height:20px;width:40%;margin-bottom:8px"></div><div class="skeleton" style="height:16px;width:70%;margin-bottom:12px"></div><div class="skeleton" style="height:14px;width:100%"></div></div>
+      <div class="card course-card"><div class="skeleton" style="height:20px;width:40%;margin-bottom:8px"></div><div class="skeleton" style="height:16px;width:70%;margin-bottom:12px"></div><div class="skeleton" style="height:14px;width:100%"></div></div>
+    </div>
+  </div>
+</div>
+
+<script src="js/api.js"></script>
+<script src="js/global.js"></script>
+<script src="js/auth.js"></script>
+<script>
+  requireAuth("student");
+  let allCourses = [];
+  let currentFilter = "all";
+
+  async function loadCourses() {
+    const grid = document.getElementById("course-grid");
+    try {
+      const data = await apiFetch("/api/courses/recommendations");
+      allCourses = data.courses || [];
+
+      if (data.based_on && data.based_on.length > 0) {
+        document.getElementById("based-on").innerHTML = `
+          <div class="based-on-label">Recommended based on your skill gaps:</div>
+          <div class="skills-row">${data.based_on.map(s => `<span class="skill-tag">${s}</span>`).join("")}</div>`;
+      }
+      renderCourses();
+    } catch (e) {
+      grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><div class="icon">⚠️</div><p>${e.message}</p></div>`;
+    }
+  }
+
+  function renderCourses() {
+    const grid = document.getElementById("course-grid");
+    const filtered = currentFilter === "all" ? allCourses : allCourses.filter(c => c.difficulty === currentFilter);
+
+    if (filtered.length === 0) {
+      grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><div class="icon">📚</div><h3>No courses found</h3><p>Try a different filter or update your profile to get recommendations.</p></div>`;
+      return;
+    }
+
+    grid.innerHTML = filtered.map(c => {
+      const diffColors = { beginner: "badge-green", intermediate: "badge-yellow", advanced: "badge-pink" };
+      const stars = "★".repeat(Math.round(c.rating)) + "☆".repeat(5 - Math.round(c.rating));
+      return `
+      <div class="card course-card">
+        <div class="course-platform">${c.platform}</div>
+        <div class="course-title">${c.title}</div>
+        <div class="course-meta">
+          <span class="badge ${diffColors[c.difficulty] || 'badge-gray'}">${c.difficulty}</span>
+          <span class="badge badge-gray">⏱ ${c.duration}</span>
+          <span class="rating-stars">${stars}</span>
+        </div>
+        <span class="badge badge-purple" style="align-self:flex-start">${c.skill}</span>
+        <div class="course-reason">${c.reason}</div>
+        <a class="course-link" href="${c.url}" target="_blank">Open Course →</a>
+      </div>`;
+    }).join("");
+  }
+
+  function filterCourses(level, btn) {
+    currentFilter = level;
+    document.querySelectorAll(".filter-chip").forEach(c => c.classList.remove("active"));
+    btn.classList.add("active");
+    renderCourses();
+  }
+
+  loadCourses();
+</script>
+</body>
+</html>

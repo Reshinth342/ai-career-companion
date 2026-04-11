@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LaTeX Resume Studio — AI Career Companion</title>
+  <meta name="description" content="Production LaTeX resume studio with live compile diagnostics and PDF preview.">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .studio-page { padding-top: 74px; height: 100vh; display: flex; flex-direction: column; }
+    .studio-toolbar { display: flex; align-items: center; gap: 0.6rem; padding: 0.65rem 1rem; border-bottom: 1px solid var(--glass-border); background: rgba(8,10,20,0.9); flex-wrap: wrap; }
+    .studio-toolbar h2 { margin: 0; font-size: 0.95rem; letter-spacing: 0.02em; }
+    .toolbar-grow { flex: 1; min-width: 80px; }
+    .toolbar-input, .toolbar-select { border: 1px solid var(--glass-border); background: rgba(255,255,255,0.05); color: var(--text-primary); border-radius: 8px; padding: 0.4rem 0.55rem; font-size: 0.78rem; }
+    .toolbar-input { width: 180px; }
+    .toolbar-btn { border: 1px solid var(--glass-border); background: rgba(255,255,255,0.06); color: var(--text-primary); border-radius: 8px; padding: 0.38rem 0.6rem; font-size: 0.76rem; font-weight: 600; cursor: pointer; transition: var(--transition); }
+    .toolbar-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .toolbar-btn.primary { background: linear-gradient(135deg, var(--accent), #756df0); border-color: transparent; color: #fff; }
+    .toolbar-btn.primary:hover { color: #fff; box-shadow: 0 0 0 1px rgba(255,255,255,0.2) inset; }
+
+    .studio-split { display: grid; grid-template-columns: 1fr 1fr; flex: 1; overflow: hidden; }
+    @media (max-width: 1024px) { .studio-split { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; } }
+
+    .editor-pane, .preview-pane { display: flex; flex-direction: column; min-height: 0; }
+    .editor-pane { border-right: 1px solid var(--glass-border); }
+    .editor-header, .preview-header { padding: 0.45rem 0.8rem; border-bottom: 1px solid var(--glass-border); background: rgba(0,0,0,0.25); display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem; color: var(--text-muted); }
+    .status-pill { font-size: 0.72rem; border-radius: 999px; padding: 0.2rem 0.55rem; border: 1px solid var(--glass-border); color: var(--text-secondary); }
+    .status-pill.ok { border-color: rgba(34,197,94,0.4); color: #22c55e; }
+    .status-pill.err { border-color: rgba(239,68,68,0.5); color: #ef4444; }
+
+    .editor-area { flex: 1; min-height: 0; display: grid; grid-template-columns: 54px 1fr; background: #0f1726; }
+    .line-numbers { margin: 0; padding: 0.8rem 0.35rem; font-family: Consolas, 'Courier New', monospace; font-size: 12px; line-height: 1.55; color: #59657d; border-right: 1px solid rgba(255,255,255,0.08); overflow: hidden; user-select: none; text-align: right; white-space: pre; }
+    .line-numbers .err { color: #ff6b6b; font-weight: 700; }
+    .editor-wrap { position: relative; min-height: 0; overflow: hidden; }
+    .code-highlight, .latex-editor { position: absolute; inset: 0; margin: 0; padding: 0.8rem; font-family: Consolas, 'Courier New', monospace; font-size: 12px; line-height: 1.55; white-space: pre-wrap; word-break: break-word; tab-size: 2; overflow: auto; }
+    .code-highlight { background: #0f1726; color: #d6e2ff; pointer-events: none; }
+    .latex-editor { background: transparent; color: transparent; caret-color: #e4edff; border: none; resize: none; outline: none; }
+    .tok-comment { color: #5f708f; }
+    .tok-command { color: #7dd3fc; }
+    .tok-brace { color: #fca5a5; }
+    .tok-math { color: #f9a8d4; }
+
+    .error-panel { border-top: 1px solid var(--glass-border); max-height: 150px; overflow: auto; background: rgba(16,22,35,0.95); font-size: 0.76rem; }
+    .error-empty { color: var(--text-muted); padding: 0.7rem 0.8rem; }
+    .error-item { border-bottom: 1px solid rgba(255,255,255,0.06); padding: 0.55rem 0.8rem; cursor: pointer; color: #ffd2d2; }
+    .error-item:hover { background: rgba(255,107,107,0.08); }
+
+    .preview-wrap { flex: 1; background: #2f3749; min-height: 0; display: flex; }
+    .pdf-frame { width: 100%; border: none; background: #2f3749; }
+    .preview-placeholder { margin: auto; text-align: center; color: #aeb8ca; padding: 1.2rem; }
+    .preview-placeholder h3 { margin: 0.4rem 0; font-size: 1rem; color: #d7deec; }
+  </style>
+</head>
+<body>
+<div class="bg-gradient"></div>
+
+<nav class="navbar">
+  <a class="navbar-brand" href="index.html">⚡ AI Career Companion</a>
+  <div class="navbar-links">
+    <a href="dashboard.html" class="nav-link">Dashboard</a>
+    <a href="resume-builder.html" class="nav-link">Resume AI</a>
+    <a href="latex-studio.html" class="nav-link active">LaTeX Studio</a>
+    <a href="chatbot.html" class="nav-link">Chatbot</a>
+    <a href="roadmap.html" class="nav-link">Roadmap</a>
+    <a href="profile.html" class="nav-link">Profile</a>
+    <button class="btn btn-secondary btn-sm" onclick="logout()">Sign Out</button>
+  </div>
+</nav>
+
+<div class="studio-page">
+  <!-- Toolbar -->
+  <div class="studio-toolbar">
+    <h2>📄 LaTeX Resume Studio</h2>
+    <div style="flex:1"></div>
+    <div class="toolbar-group">
+      <button class="toolbar-btn" onclick="openTemplatePicker()" title="Choose Template" id="tmpl-btn">📋 Minimal Clean</button>
+      <input class="toolbar-input" id="role-input" placeholder="Target role (optional)">
+    </div>
+    <div class="toolbar-group">
+      <button class="toolbar-btn btn-generate" onclick="generateLatex()">⚡ Generate</button>
+      <button class="toolbar-btn btn-pdf" onclick="compilePDF()">📄 Compile PDF</button>
+      <button class="toolbar-btn btn-copy" onclick="copyLatex()">📋 Copy</button>
+      <button class="toolbar-btn btn-download" onclick="downloadTex()">⬇ .tex</button>
+    </div>
+  </div>
+
+  <!-- Split Screen -->
+  <div class="studio-split">
+    <!-- Left: Editor -->
+    <div class="editor-pane">
+      <div class="editor-header">
+        <span class="file-name">resume.tex</span>
+        <span id="editor-status">Ready — click Generate</span>
+      </div>
+      <textarea class="latex-editor" id="latex-editor" spellcheck="false" placeholder="% Your LaTeX code will appear here after clicking Generate...
+% 
+% You can also type or paste LaTeX code directly.
+% Then click 'Compile PDF' to preview."></textarea>
+    </div>
+
+    <!-- Right: Preview -->
+    <div class="preview-pane">
+      <div class="preview-header">
+        <span>PDF Preview</span>
+        <span id="preview-status">No PDF compiled yet</span>
+      </div>
+      <div class="preview-placeholder" id="preview-placeholder">
+        <div class="icon">📄</div>
+        <h3>PDF Preview</h3>
+        <p style="max-width:300px;margin-top:0.5rem">Click <strong>"Generate"</strong> to create LaTeX code, then <strong>"Compile PDF"</strong> to see the preview here.</p>
+      </div>
+      <iframe class="pdf-frame" id="pdf-frame" style="display:none"></iframe>
+    </div>
+  </div>
+</div>
+
+<!-- Template Picker Modal -->
+<div class="template-picker" id="template-picker" onclick="if(event.target===this)closeTemplatePicker()">
+  <div class="template-modal">
+    <h3 style="margin-bottom:1rem">Choose a LaTeX Template</h3>
+    <div id="template-cards"></div>
+    <button class="btn btn-secondary" onclick="closeTemplatePicker()" style="margin-top:0.75rem;width:100%">Close</button>
+  </div>
+</div>
+
+<!-- Compile Overlay -->
+<div class="compile-overlay" id="compile-overlay">
+  <div class="compile-spinner">
+    <div class="spinner"></div>
+    <div style="font-size:1.1rem;font-weight:600">Compiling LaTeX → PDF...</div>
+    <div style="font-size:0.85rem;color:#aaa;margin-top:0.5rem">Running pdflatex</div>
+  </div>
+</div>
+
+<script src="js/api.js"></script>
+<script src="js/global.js"></script>
+<script src="js/auth.js"></script>
+<script>
+  requireAuth("student");
+
+  let selectedTemplate = "minimal";
+  const TEMPLATES = [
+    { key: "minimal", label: "Minimal Clean", icon: "📄", description: "Simple, elegant, ATS-optimized. Perfect for most applications." },
+    { key: "modern", label: "Modern Professional", icon: "✨", description: "Polished dark-accent headers with circle bullets. Stands out while staying professional." },
+    { key: "academic", label: "Academic CV", icon: "🎓", description: "Small-caps headings, formal tone. Ideal for graduate school and research positions." },
+    { key: "industry", label: "Industry Resume", icon: "💼", description: "Compact layout with blue accents. Optimized for tech and corporate roles." },
+  ];
+
+  function _reqBody() {
+    return JSON.stringify({
+      template: selectedTemplate,
+      target_role: document.getElementById("role-input").value.trim(),
+    });
+  }
+
+  // Render template cards
+  function renderTemplateCards() {
+    const c = document.getElementById("template-cards");
+    c.innerHTML = TEMPLATES.map(t => `
+      <div class="template-card ${t.key === selectedTemplate ? 'selected' : ''}" onclick="selectTemplate('${t.key}')">
+        <span class="t-icon">${t.icon}</span>
+        <div>
+          <div class="t-label">${t.label}</div>
+          <div class="t-desc">${t.description}</div>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  function selectTemplate(key) {
+    selectedTemplate = key;
+    const tmpl = TEMPLATES.find(t => t.key === key);
+    document.getElementById("tmpl-btn").textContent = `${tmpl.icon} ${tmpl.label}`;
+    renderTemplateCards();
+    closeTemplatePicker();
+  }
+
+  function openTemplatePicker() {
+    renderTemplateCards();
+    document.getElementById("template-picker").classList.add("open");
+  }
+  function closeTemplatePicker() {
+    document.getElementById("template-picker").classList.remove("open");
+  }
+
+  // Show HTML preview in the right pane
+  async function showPreview() {
+    const resp = await fetch("/api/resume/latex/preview", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${localStorage.getItem("token")}`,
+      },
+      body: _reqBody(),
+    });
+    if (!resp.ok) return;
+    const html = await resp.text();
+    const blob = new Blob([html], { type: "text/html" });
+    const url = URL.createObjectURL(blob);
+    document.getElementById("preview-placeholder").style.display = "none";
+    const frame = document.getElementById("pdf-frame");
+    frame.style.display = "block";
+    frame.src = url;
+    document.getElementById("preview-status").textContent = "Preview ready ✓";
+  }
+
+  // Generate LaTeX + auto-show preview
+  async function generateLatex() {
+    const editor = document.getElementById("latex-editor");
+    const status = document.getElementById("editor-status");
+    status.textContent = "Generating...";
+    editor.value = "% Generating LaTeX code...";
+
+    try {
+      const role = document.getElementById("role-input").value.trim();
+      const data = await apiFetch("/api/resume/latex", {
+        method: "POST",
+        body: JSON.stringify({ template: selectedTemplate, target_role: role })
+      });
+      editor.value = data.latex_code;
+      status.textContent = `Generated — ${data.template_label} template`;
+      showToast("LaTeX generated! ⚡", "success");
+
+      // Auto-show preview
+      showPreview();
+
+    } catch (e) {
+      editor.value = "% Error: " + e.message;
+      status.textContent = "Error";
+      showToast(e.message, "error");
+    }
+  }
+
+  // Compile / Print PDF — opens print dialog on the preview iframe
+  function compilePDF() {
+    const frame = document.getElementById("pdf-frame");
+    if (frame.style.display === "none" || !frame.src) {
+      showToast("Generate a resume first, then print to PDF", "error");
+      return;
+    }
+    try {
+      frame.contentWindow.print();
+      showToast("Print dialog opened — save as PDF 📄", "success");
+    } catch (e) {
+      // If cross-origin, open preview in new tab for printing
+      window.open(frame.src, "_blank");
+      showToast("Opened preview in new tab — use Ctrl+P to save as PDF", "info");
+    }
+  }
+
+  // Copy LaTeX
+  function copyLatex() {
+    const code = document.getElementById("latex-editor").value;
+    if (!code.trim()) { showToast("No code to copy", "error"); return; }
+    navigator.clipboard.writeText(code).then(() => showToast("LaTeX copied! 📋", "success"));
+  }
+
+  // Download .tex
+  function downloadTex() {
+    const code = document.getElementById("latex-editor").value;
+    if (!code.trim()) { showToast("No code to download", "error"); return; }
+    const blob = new Blob([code], { type: "text/x-tex" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "resume.tex";
+    a.click();
+    URL.revokeObjectURL(a.href);
+    showToast("Downloaded resume.tex ⬇", "success");
+  }
+</script>
+<script>
+  (function enhanceLatexStudio() {
+    const editor = document.getElementById("latex-editor");
+    const editorStatus = document.getElementById("editor-status");
+    const previewStatus = document.getElementById("preview-status");
+    const frame = document.getElementById("pdf-frame");
+    const placeholder = document.getElementById("preview-placeholder");
+    const toolbar = document.querySelector(".studio-toolbar");
+    if (!editor || !toolbar) return;
+
+    let compileTimer = null;
+    let lastPdfBase64 = "";
+    let errorLines = new Set();
+
+    const style = document.createElement("style");
+    style.textContent = `
+      .editor-enhanced {
+        display: grid;
+        grid-template-columns: 50px 1fr;
+        flex: 1;
+        min-height: 0;
+      }
+      .editor-gutter {
+        margin: 0;
+        padding: 1rem 0.35rem;
+        text-align: right;
+        white-space: pre;
+        overflow: hidden;
+        border-right: 1px solid rgba(255,255,255,0.08);
+        background: #0d1117;
+        color: #5f708f;
+        font-family: Consolas, 'Courier New', monospace;
+        font-size: 12px;
+        line-height: 1.6;
+        user-select: none;
+      }
+      .editor-gutter .err { color: #ff6b6b; font-weight: 700; }
+      .editor-stack {
+        position: relative;
+        min-height: 0;
+        overflow: hidden;
+      }
+      .editor-highlight, .latex-editor {
+        position: absolute;
+        inset: 0;
+        margin: 0;
+        padding: 1rem;
+        font-family: Consolas, 'Courier New', monospace;
+        font-size: 12px;
+        line-height: 1.6;
+        white-space: pre-wrap;
+        word-break: break-word;
+        overflow: auto;
+        tab-size: 2;
+      }
+      .editor-highlight {
+        background: #0d1117;
+        color: #d4ddeb;
+        pointer-events: none;
+      }
+      .latex-editor {
+        background: transparent;
+        color: transparent;
+        caret-color: #e7ecf5;
+      }
+      .tok-comment { color: #5f708f; }
+      .tok-command { color: #7dd3fc; }
+      .tok-brace { color: #fca5a5; }
+      .tok-math { color: #f9a8d4; }
+      .latex-errors {
+        border-top: 1px solid var(--glass-border);
+        max-height: 140px;
+        overflow: auto;
+        background: rgba(16,22,35,0.95);
+      }
+      .latex-error-item {
+        font-size: 0.76rem;
+        color: #ffd2d2;
+        padding: 0.55rem 0.8rem;
+        border-bottom: 1px solid rgba(255,255,255,0.05);
+        cursor: pointer;
+      }
+      .latex-error-item:hover { background: rgba(255,107,107,0.08); }
+      .latex-error-empty {
+        color: var(--text-muted);
+        font-size: 0.76rem;
+        padding: 0.65rem 0.8rem;
+      }
+    `;
+    document.head.appendChild(style);
+
+    const gutter = document.createElement("pre");
+    gutter.className = "editor-gutter";
+    const stack = document.createElement("div");
+    stack.className = "editor-stack";
+    const highlight = document.createElement("pre");
+    highlight.className = "editor-highlight";
+    const wrapper = document.createElement("div");
+    wrapper.className = "editor-enhanced";
+    const errorsBox = document.createElement("div");
+    errorsBox.className = "latex-errors";
+    errorsBox.innerHTML = '<div class="latex-error-empty">No compile issues.</div>';
+
+    const parent = editor.parentElement;
+    parent.replaceChild(wrapper, editor);
+    stack.appendChild(highlight);
+    stack.appendChild(editor);
+    wrapper.appendChild(gutter);
+    wrapper.appendChild(stack);
+    parent.appendChild(errorsBox);
+
+    const toolsGroup = toolbar.querySelectorAll(".toolbar-group")[1];
+    const sectionSelect = document.createElement("select");
+    sectionSelect.className = "toolbar-select";
+    sectionSelect.innerHTML = `
+      <option value="experience">Add Experience</option>
+      <option value="projects">Add Projects</option>
+      <option value="education">Add Education</option>
+      <option value="skills">Add Skills</option>
+    `;
+    const addSectionBtn = document.createElement("button");
+    addSectionBtn.className = "toolbar-btn";
+    addSectionBtn.textContent = "Add Section";
+    const improveBtn = document.createElement("button");
+    improveBtn.className = "toolbar-btn";
+    improveBtn.textContent = "Improve Selection";
+    const downloadPdfBtn = document.createElement("button");
+    downloadPdfBtn.className = "toolbar-btn";
+    downloadPdfBtn.textContent = "Download PDF";
+
+    if (toolsGroup) {
+      toolsGroup.prepend(improveBtn);
+      toolsGroup.prepend(addSectionBtn);
+      toolsGroup.prepend(sectionSelect);
+      toolsGroup.append(downloadPdfBtn);
+    }
+
+    function escapeHtml(text) {
+      return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function highlightTex(text) {
+      let html = escapeHtml(text);
+      html = html.replace(/(%[^\n]*)/g, '<span class="tok-comment">$1</span>');
+      html = html.replace(/(\\\\[a-zA-Z@]+\*?)/g, '<span class="tok-command">$1</span>');
+      html = html.replace(/([{}])/g, '<span class="tok-brace">$1</span>');
+      html = html.replace(/(\$[^$]+\$)/g, '<span class="tok-math">$1</span>');
+      return html + "\n";
+    }
+
+    function renderGutter() {
+      const count = editor.value.split("\n").length;
+      const rows = [];
+      for (let i = 1; i <= count; i += 1) {
+        rows.push(`<span class="${errorLines.has(i) ? "err" : ""}">${i}</span>`);
+      }
+      gutter.innerHTML = rows.join("\n");
+    }
+
+    function renderEditor() {
+      highlight.innerHTML = highlightTex(editor.value);
+      renderGutter();
+    }
+
+    function syncScroll() {
+      highlight.scrollTop = editor.scrollTop;
+      highlight.scrollLeft = editor.scrollLeft;
+      gutter.scrollTop = editor.scrollTop;
+    }
+
+    function jumpToLine(line) {
+      if (!line) return;
+      const lines = editor.value.split("\n");
+      let cursor = 0;
+      for (let i = 0; i < Math.max(0, line - 1); i += 1) {
+        cursor += (lines[i] || "").length + 1;
+      }
+      editor.focus();
+      editor.setSelectionRange(cursor, cursor);
+      syncScroll();
+    }
+
+    function showErrors(items) {
+      errorLines = new Set();
+      if (!items || items.length === 0) {
+        errorsBox.innerHTML = '<div class="latex-error-empty">No compile issues.</div>';
+        renderGutter();
+        return;
+      }
+      errorsBox.innerHTML = items.map((item, idx) => {
+        if (item.line) errorLines.add(item.line);
+        const linePrefix = item.line ? `Line ${item.line}: ` : "";
+        const context = item.context ? ` (${escapeHtml(item.context)})` : "";
+        return `<div class="latex-error-item" data-idx="${idx}" data-line="${item.line || ""}">${linePrefix}${escapeHtml(item.message || "Compile error")}${context}</div>`;
+      }).join("");
+      errorsBox.querySelectorAll(".latex-error-item").forEach((node) => {
+        node.addEventListener("click", () => jumpToLine(Number(node.dataset.line)));
+      });
+      renderGutter();
+    }
+
+    function setEditorStatus(text, ok = null) {
+      if (!editorStatus) return;
+      editorStatus.textContent = text;
+      editorStatus.style.color = ok === true ? "#22c55e" : ok === false ? "#ef4444" : "";
+    }
+
+    function setPreviewStatus(text) {
+      if (previewStatus) previewStatus.textContent = text;
+    }
+
+    async function compileNow() {
+      const source = editor.value;
+      if (!source.trim()) {
+        setEditorStatus("Editor is empty", false);
+        showErrors([{ message: "Add LaTeX content before compiling." }]);
+        return;
+      }
+
+      setEditorStatus("Compiling...");
+      setPreviewStatus("pdflatex running");
+
+      try {
+        const result = await apiFetch("/api/resume/latex/compile", {
+          method: "POST",
+          body: JSON.stringify({ latex_code: source })
+        });
+
+        if (result.success && result.pdf_base64) {
+          lastPdfBase64 = result.pdf_base64;
+          frame.src = `data:application/pdf;base64,${result.pdf_base64}`;
+          frame.style.display = "block";
+          placeholder.style.display = "none";
+          setEditorStatus("Compiled", true);
+          setPreviewStatus("Compiled successfully");
+          showErrors(result.errors || []);
+        } else {
+          setEditorStatus("Compile failed", false);
+          setPreviewStatus("See diagnostics");
+          showErrors(result.errors || [{ message: "Compilation failed." }]);
+        }
+      } catch (err) {
+        setEditorStatus("Compile failed", false);
+        setPreviewStatus("Request failed");
+        showErrors([{ message: err.message || "Unable to compile LaTeX." }]);
+      }
+    }
+
+    function scheduleCompile() {
+      clearTimeout(compileTimer);
+      compileTimer = setTimeout(compileNow, 900);
+    }
+
+    function getSelectionOrLine() {
+      const start = editor.selectionStart;
+      const end = editor.selectionEnd;
+      if (end > start) {
+        return { text: editor.value.slice(start, end), start, end };
+      }
+      const value = editor.value;
+      let lineStart = value.lastIndexOf("\n", start - 1) + 1;
+      let lineEnd = value.indexOf("\n", start);
+      if (lineEnd === -1) lineEnd = value.length;
+      return { text: value.slice(lineStart, lineEnd), start: lineStart, end: lineEnd };
+    }
+
+    function insertAtCursor(text) {
+      const start = editor.selectionStart;
+      const end = editor.selectionEnd;
+      editor.value = editor.value.slice(0, start) + text + editor.value.slice(end);
+      editor.setSelectionRange(start + text.length, start + text.length);
+      renderEditor();
+      scheduleCompile();
+    }
+
+    window.generateLatex = async function generateLatexV2() {
+      const role = document.getElementById("role-input")?.value?.trim() || "";
+      setEditorStatus("Generating...");
+      try {
+        const data = await apiFetch("/api/resume/latex", {
+          method: "POST",
+          body: JSON.stringify({ template: window.selectedTemplate || "minimal", target_role: role })
+        });
+        editor.value = data.latex_code;
+        renderEditor();
+        setEditorStatus(`Generated - ${data.template_label}`, true);
+        scheduleCompile();
+      } catch (err) {
+        setEditorStatus("Generation failed", false);
+        showErrors([{ message: err.message || "Unable to generate template." }]);
+      }
+    };
+
+    window.compilePDF = async function compilePDFV2() {
+      await compileNow();
+    };
+
+    window.downloadTex = function downloadTexV2() {
+      const blob = new Blob([editor.value], { type: "text/x-tex" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "resume.tex";
+      a.click();
+      URL.revokeObjectURL(a.href);
+      showToast("Downloaded resume.tex", "success");
+    };
+
+    window.copyLatex = function copyLatexV2() {
+      if (!editor.value.trim()) {
+        showToast("No code to copy", "error");
+        return;
+      }
+      navigator.clipboard.writeText(editor.value).then(() => showToast("LaTeX copied", "success"));
+    };
+
+    addSectionBtn.addEventListener("click", async () => {
+      try {
+        const data = await apiFetch("/api/resume/latex/section", {
+          method: "POST",
+          body: JSON.stringify({ section_type: sectionSelect.value, title: "" })
+        });
+        insertAtCursor("\n" + data.latex_snippet + "\n");
+        showToast("Section inserted", "success");
+      } catch (err) {
+        showToast(err.message || "Unable to generate section", "error");
+      }
+    });
+
+    improveBtn.addEventListener("click", async () => {
+      const selected = getSelectionOrLine();
+      if (!selected.text.trim()) {
+        showToast("Select text or place cursor on a non-empty line", "error");
+        return;
+      }
+      try {
+        const data = await apiFetch("/api/resume/latex/improve-section", {
+          method: "POST",
+          body: JSON.stringify({
+            section_name: sectionSelect.value,
+            content: selected.text,
+            target_role: document.getElementById("role-input")?.value?.trim() || "",
+          })
+        });
+        editor.value = editor.value.slice(0, selected.start) + data.latex_snippet + editor.value.slice(selected.end);
+        renderEditor();
+        scheduleCompile();
+        showToast("Section improved", "success");
+      } catch (err) {
+        showToast(err.message || "Unable to improve section", "error");
+      }
+    });
+
+    downloadPdfBtn.addEventListener("click", async () => {
+      if (!lastPdfBase64) {
+        await compileNow();
+      }
+      if (!lastPdfBase64) {
+        showToast("No compiled PDF available", "error");
+        return;
+      }
+      const binary = atob(lastPdfBase64);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i += 1) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+      const blob = new Blob([bytes], { type: "application/pdf" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "resume.pdf";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    editor.addEventListener("input", () => {
+      renderEditor();
+      scheduleCompile();
+    });
+    editor.addEventListener("scroll", syncScroll);
+
+    (async function hydrateTemplates() {
+      try {
+        const templates = await apiFetch("/api/resume/latex/templates");
+        if (Array.isArray(templates.templates)) {
+          window.TEMPLATES = templates.templates;
+        }
+      } catch (_) {}
+      renderEditor();
+      setTimeout(() => window.generateLatex(), 80);
+    })();
+  })();
+</script>
+</body>
+</html>

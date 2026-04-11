@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Dashboard — AI Career Companion</title>
+  <meta name="description" content="AI-powered internship recommendations with explainable AI, skill gap analysis, and career path prediction.">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .dash-header { padding: 2rem 0 1.5rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; }
+    .dash-greeting { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 0.25rem; }
+    .career-score-circle {
+      width: 90px; height: 90px; border-radius: 50%; flex-shrink: 0;
+      background: conic-gradient(var(--accent) calc(var(--score) * 3.6deg), rgba(255,255,255,0.06) 0deg);
+      display: flex; align-items: center; justify-content: center;
+      position: relative;
+    }
+    .career-score-inner {
+      width: 72px; height: 72px; border-radius: 50%; background: var(--bg-primary);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+    }
+    .career-score-num { font-size: 1.5rem; font-weight: 800; line-height: 1; }
+    .career-score-label { font-size: 0.62rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .ai-suggest-box { margin-bottom: 1.75rem; padding: 1.25rem; }
+    .ai-suggest-title { font-size: 0.9rem; font-weight: 600; margin-bottom: 0.75rem; display: flex; align-items: center; gap: 0.4rem; }
+    .suggest-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    .suggest-chip {
+      background: rgba(108,99,255,0.08); border: 1px solid rgba(108,99,255,0.2);
+      color: var(--accent); padding: 0.45rem 0.9rem; border-radius: 99px;
+      font-size: 0.82rem; font-weight: 600; cursor: pointer; transition: var(--transition);
+      text-decoration: none;
+    }
+    .suggest-chip:hover { background: rgba(108,99,255,0.18); transform: translateY(-1px); }
+    .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-bottom: 2rem; }
+    @media(max-width:700px){ .stats-row { grid-template-columns: 1fr 1fr; } }
+    .rec-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1.5rem; }
+    .course-card { padding: 1.25rem; display: flex; flex-direction: column; gap: 0.75rem; border-left: 4px solid var(--accent); }
+    .platform-logo { height: 24px; width: auto; max-width: 100px; object-fit: contain; filter: grayscale(1); transition: filter 0.3s; opacity: 0.7; }
+    .course-card:hover .platform-logo { filter: grayscale(0); opacity: 1; }
+    .match-tag { font-size: 0.72rem; font-weight: 700; color: var(--accent); background: var(--blue-soft); padding: 2px 8px; border-radius: 4px; }
+    .section-title-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--border-color); }
+    .section-title-row h2 { font-size: 1.5rem; color: var(--text-primary); }
+    .hero-banner { background: linear-gradient(135deg, #111112 0%, #000000 100%); border: 1px solid var(--border-color); color: #fff; padding: 3rem 2rem; border-radius: var(--radius-lg); margin-bottom: 2rem; display: flex; align-items: center; justify-content: space-between; }
+    .hero-banner h1 { margin-bottom: 0.5rem; color: #fff; }
+    .hero-banner p { color: rgba(255,255,255,0.8); }
+    .hero-stats { display: flex; gap: 2rem; }
+    .hero-stat-item { text-align: center; }
+    .hero-stat-num { font-size: 2rem; font-weight: 800; }
+    .hero-stat-label { font-size: 0.75rem; text-transform: uppercase; opacity: 0.8; }
+
+    /* ── Career Path ───────────────────────────────────── */
+    .career-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 1.25rem; }
+    .career-card { padding: 1.25rem; display: flex; flex-direction: column; gap: 0.6rem; }
+    .career-icon { font-size: 2rem; }
+    .career-title { font-size: 1.05rem; font-weight: 700; }
+    .career-desc { font-size: 0.82rem; color: var(--text-secondary); }
+    .career-confidence { display: flex; align-items: center; gap: 0.75rem; }
+    .career-conf-label { font-size: 0.75rem; color: var(--text-muted); }
+    .career-conf-bar { flex: 1; height: 6px; background: var(--glass-border); border-radius: 99px; overflow: hidden; }
+    .career-conf-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width 0.8s ease; }
+    .career-conf-pct { font-size: 0.85rem; font-weight: 700; color: var(--accent-2); min-width: 36px; text-align: right; }
+    .career-skills-label { font-size: 0.75rem; color: var(--text-muted); margin-bottom: 0.2rem; }
+    .career-learn { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.25rem; }
+    .career-learn .skill-tag { background: rgba(255,101,132,0.1); color: var(--accent-3); border-color: rgba(255,101,132,0.2); }
+    
+    /* Premium Theme Overrides */
+    .hero-banner { background: var(--bg-card); border-color: var(--border-color); color: var(--text-primary); }
+    .hero-banner h1 { color: var(--text-primary); }
+    .hero-banner p { color: var(--text-secondary); }
+    body.dark-mode .hero-banner { background: linear-gradient(135deg, #111827 0%, #0f172a 100%); }
+  </style>
+</head>
+<body>
+<div class="bg-gradient"></div>
+
+<!-- Navbar -->
+<nav class="navbar">
+  <a class="navbar-brand" href="index.html">⚡ AI Career Companion</a>
+  <div class="navbar-links">
+    <a href="dashboard.html" class="nav-link active">Dashboard</a>
+    <a href="mentor.html" class="nav-link">AI Mentor</a>
+    <a href="chatbot.html" class="nav-link">AI Chatbot</a>
+    <a href="resume-builder.html" class="nav-link">Resume</a>
+    <a href="roadmap.html" class="nav-link">Roadmap</a>
+    <a href="internships.html" class="nav-link">Browse</a>
+    <a href="profile.html" class="nav-link">Profile</a>
+    <button class="btn btn-secondary btn-sm" onclick="logout()">Sign Out</button>
+  </div>
+</nav>
+
+<div class="page">
+  <div class="container">
+    <!-- Hero Banner -->
+    <div class="hero-banner fade-in">
+      <div>
+        <div class="dash-greeting" id="time-greeting" style="color:var(--text-muted)">Welcome back 👋</div>
+        <h1 id="greeting" style="color:var(--text-primary);margin-bottom:0.4rem">Hello, Reshinth 👋</h1>
+        <p id="readiness-summary" style="font-size:1.1rem;font-weight:500;color:var(--accent)">You are 0% ready for your target roles</p>
+        <div style="margin-top:1.5rem;display:flex;gap:1rem">
+          <a href="internships.html" class="btn btn-secondary btn-sm" style="border:none;">Browse Roles</a>
+          <a href="resume-builder.html" class="btn btn-secondary btn-sm" style="border:none;">Check Resume</a>
+        </div>
+      </div>
+      <div class="hero-stats">
+        <div class="hero-stat-item">
+          <div class="hero-stat-num" id="career-score-num">0</div>
+          <div class="hero-stat-label">Readiness</div>
+        </div>
+        <div class="hero-stat-item">
+          <div class="hero-stat-num" id="stat-apps">0</div>
+          <div class="hero-stat-label">Apps</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ TOP RECOMMENDATIONS (Internships + Courses) ═══ -->
+    <section style="margin-bottom:3rem">
+      <div class="section-title-row">
+        <h2>🎯 Top Recommendations</h2>
+        <a href="internships.html" style="font-size:0.9rem;font-weight:600;color:var(--accent);text-decoration:none">View All Recommendations →</a>
+      </div>
+      <div class="rec-grid" id="top-recs-grid">
+        <!-- Mixed top recs loaded here -->
+        <div class="skeleton" style="height:280px"></div>
+        <div class="skeleton" style="height:280px"></div>
+        <div class="skeleton" style="height:280px"></div>
+      </div>
+    </section>
+
+    <!-- ═══ LEARNING PATH / COURSES ═══ -->
+    <section style="margin-bottom:3rem">
+      <div class="section-title-row">
+        <h2>📚 Personalized Learning Path</h2>
+        <button class="btn btn-secondary btn-sm" onclick="loadDashboardV2()">↻ Refresh Courses</button>
+      </div>
+      <div class="rec-grid" id="courses-grid">
+         <!-- Course cards loaded here -->
+      </div>
+    </section>
+
+    <!-- ═══ INTERNSHIP FEED ═══ -->
+    <section>
+      <div class="section-title-row">
+        <h2>💼 Opportunities For You</h2>
+      </div>
+      <div class="rec-grid" id="intern-feed-grid">
+         <!-- Full internship feed loaded here -->
+      </div>
+    </section>
+
+  </div>
+</div>
+
+<!-- Redirection Interstitial -->
+<div class="redirection-overlay" id="redirection-overlay">
+  <div class="loader-ring"></div>
+  <h2 style="color:var(--text-primary)">Redirecting to Official Site...</h2>
+  <p style="color:var(--text-secondary);font-size:0.9rem">Connecting you with the company career portal.</p>
+</div>
+
+<!-- Verify Modal -->
+<div class="modal-overlay" id="verify-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 style="margin-bottom:1rem">Verify Your Achievement</h2>
+      <button class="modal-close" onclick="closeModal('verify-modal')">×</button>
+    </div>
+      <form id="verify-form" onsubmit="handleVerifySubmit(event)">
+        <input type="hidden" id="verify-course-title">
+        <input type="hidden" id="verify-course-platform">
+        <div style="margin-bottom:1rem">
+          <label style="display:block;margin-bottom:0.5rem;color:var(--text-secondary)">Upload Certificate (PDF or Image)</label>
+          <input type="file" id="verify-file" accept=".pdf,image/*" required style="width:100%;padding:0.5rem;background:var(--bg-secondary);border:1px solid var(--border-color);border-radius:6px;color:var(--text-primary)">
+        </div>
+        <div style="display:flex;gap:1rem;justify-content:flex-end">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('verify-modal')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Submit Verification</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+<script src="js/api.js"></script>
+<script src="js/global.js"></script>
+<script src="js/auth.js"></script>
+<script>
+  let appliedIds = new Set();
+  let dashboardData = null;
+
+  async function init() {
+    // ── Session check: redirect to login if no token ──────────────────
+    if (!requireAuth()) return;
+
+    // Time-of-day greeting
+    const hour = new Date().getHours();
+    const tod = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+    document.getElementById("time-greeting").textContent = `${tod} 👋`;
+
+    loadDashboardV2();
+  }
+
+  async function loadDashboardV2() {
+    try {
+      const apps = await apiFetch("/api/applications/me");
+      appliedIds = new Set(apps.map(a => a.internship_id));
+      
+      const resp = await fetch("/api/dashboard", { headers: { "Authorization": `Bearer ${localStorage.getItem("token")}` } });
+      const data = await resp.json();
+    
+      // Update Profile Stats
+      const name = data.user.full_name || "Student";
+      const score = data.overall_readiness || 0;
+      const role = data.user.preferred_domain || "Software Intern";
+      
+      document.getElementById("greeting").textContent = `Welcome back, ${name} 👋`;
+      document.getElementById("readiness-summary").textContent = `You are ${score}% ready for ${role} roles`;
+      document.getElementById("career-score-num").textContent = score;
+      document.getElementById("stat-apps").textContent = data.stats?.applications_sent || 0;
+      
+      // Render Sections
+      renderTopRecommendations(data.top_internships, data.top_courses);
+      renderInternships(data.internship_feed);
+      renderCourses(data.courses_feed);
+      renderCompletedCourses(data.completed_courses);
+    } catch (e) {
+      console.error(e);
+      showToast(e.message, "error");
+    }
+  }
+
+  function renderCompletedCourses(completed) {
+    const section = document.getElementById("completed-section");
+    const grid = document.getElementById("completed-grid");
+    if (!completed || completed.length === 0) {
+      if(section) section.style.display = "none";
+      return;
+    }
+    section.style.display = "block";
+    grid.innerHTML = completed.map(c => `
+      <div class="card fade-in">
+        <div style="display:flex;justify-content:space-between">
+           <span class="badge badge-verified">Verified</span>
+           <span style="font-size:0.75rem;color:var(--text-muted)">${new Date(c.completed_at).toLocaleDateString()}</span>
+        </div>
+        <h4 style="margin:0.5rem 0">${c.course_title}</h4>
+        <p style="font-size:0.8rem;color:var(--text-secondary)">${c.platform}</p>
+        <div style="margin-top:1rem">
+           <a href="${c.certificate_path}" target="_blank" class="btn btn-secondary btn-sm" style="font-size:0.7rem">View Certificate</a>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  function renderTopRecommendations(internships, courses) {
+    const grid = document.getElementById("top-recs-grid");
+    const combined = [
+      ...(internships || []).map(i => ({...i, type: 'internship'})),
+      ...(courses || []).map(c => ({...c, type: 'course'}))
+    ].sort((a, b) => b.match_score - a.match_score).slice(0, 3);
+
+    grid.innerHTML = combined.map((item, idx) => {
+      if (item.type === 'internship') return renderInternshipCard(item, idx);
+      return renderCourseCard(item, idx);
+    }).join("");
+  }
+
+  function renderCourses(courses) {
+    const grid = document.getElementById("courses-grid");
+    if (!courses || courses.length === 0) {
+      grid.innerHTML = `<div class="empty-state"><h3>No courses yet</h3></div>`;
+      return;
+    }
+    grid.innerHTML = courses.map((c, idx) => renderCourseCard(c, idx)).join("");
+  }
+
+  function renderInternships(items) {
+    const grid = document.getElementById("intern-feed-grid");
+    if (!items || items.length === 0) {
+      grid.innerHTML = `<div class="empty-state"><h3>No internships yet</h3></div>`;
+      return;
+    }
+    grid.innerHTML = items.map((i, idx) => renderInternshipCard(i, idx)).join("");
+  }
+
+  function renderInternshipCard(item, idx = 0) {
+    const scoreColorClass = getScoreColorClass(item.match_score);
+    const hasAppliedLocal = isApplied(item.id);
+    const staggerClass = `stagger-${(idx % 6) + 1}`;
+    const offset = 126 * (1 - item.match_score / 100);
+    
+    return `
+      <div class="card intern-card fade-in ${staggerClass}">
+        <div class="intern-card-header">
+          <div style="display:flex;gap:0.75rem;align-items:flex-start">
+            <div class="company-logo">${(item.company_name || "?")[0]}</div>
+            <div>
+              <div class="intern-title">${item.role}</div>
+              <div class="intern-company">${item.company_name}</div>
+            </div>
+          </div>
+          <div class="match-circle ${scoreColorClass}" style="--offset: ${offset}">
+             <svg><circle class="bg" cx="22" cy="22" r="20"/><circle class="val" cx="22" cy="22" r="20"/></svg>
+             <span class="text">${item.match_score}%</span>
+          </div>
+        </div>
+        <div class="intern-meta">
+          <span class="badge ${item.is_stipend ? 'badge-stipend' : 'badge-gray'}">${item.is_stipend ? '💰 Paid Role' : '📁 Open / Unpaid'}</span>
+          <span class="badge badge-teal">📍 ${item.location}</span>
+          <span class="badge badge-blue">🔗 ${item.source}</span>
+        </div>
+        <div class="why-section" style="margin-top:0.75rem;padding:0.75rem;background:rgba(215,226,255,0.08);border-radius:8px">
+          <div style="font-size:0.72rem;font-weight:700;color:var(--accent);margin-bottom:0.3rem;text-transform:uppercase">Match Insight</div>
+          ${(item.why_this_internship || []).slice(0, 1).map(r => `<div class="why-reason" style="font-size:0.78rem">✨ ${r}</div>`).join("")}
+        </div>
+        <div style="display:flex;gap:0.5rem;margin-top:auto">
+          ${hasAppliedLocal 
+            ? '<span class="badge badge-green" style="padding:0.4rem 0.8rem;flex:1;text-align:center">✓ Redirected</span>' 
+            : `<button class="btn btn-primary btn-sm btn-full" onclick="handleApplyExternal(${item.id}, '${item.apply_url}', '${item.role}')">Apply Now →</button>`
+          }
+        </div>
+      </div>
+    `;
+  }
+  async function handleApplyExternal(id, url, role) {
+    const overlay = document.getElementById("redirection-overlay");
+    overlay.classList.add("open");
+    
+    try {
+      // Call click tracking
+      const resp = await apiFetch(`/api/internships/${id}/click`, { method: "POST" });
+      setTimeout(() => {
+        window.open(resp.redirect_url, "_blank");
+        overlay.classList.remove("open");
+        appliedIds.add(id);
+        loadDashboardV2(); // Refresh to show "Applied" state if needed
+      }, 1200);
+    } catch (e) {
+      overlay.classList.remove("open");
+      showToast("Redirection failed", "error");
+    }
+  }
+
+  function renderCourseCard(course, idx = 0) {
+    const scoreColorClass = getScoreColorClass(course.match_score);
+    const staggerClass = `stagger-${(idx % 6) + 1}`;
+    const offset = 126 * (1 - course.match_score / 100);
+
+    return `
+      <div class="card course-card fade-in ${staggerClass}">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start">
+          <div class="match-circle ${scoreColorClass}" style="--offset: ${offset}">
+             <svg><circle class="bg" cx="22" cy="22" r="20"/><circle class="val" cx="22" cy="22" r="20"/></svg>
+             <span class="text">${course.match_score}%</span>
+          </div>
+          <span class="badge badge-gray">${course.level || course.difficulty}</span>
+        </div>
+        <h4 style="margin:0.25rem 0">${course.title}</h4>
+        <div style="display:flex;align-items:center;gap:0.5rem">
+           <span style="font-size:0.8rem;color:var(--text-secondary)">${course.platform}</span>
+        </div>
+        <p style="font-size:0.75rem;color:var(--text-muted)">${course.duration} • ${course.reason}</p>
+        <div style="display:flex;gap:0.5rem;margin-top:auto">
+          <button class="btn btn-secondary btn-sm" onclick="launchExternal('${course.url}', '${course.platform}')">Go to Course</button>
+          <button class="btn btn-primary btn-sm" onclick="openVerifyModal('${course.title}', '${course.platform}')">Verify ✅</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function openVerifyModal(title, platform) {
+    document.getElementById("verify-course-title").value = title;
+    document.getElementById("verify-course-platform").value = platform;
+    openModal("verify-modal");
+  }
+
+  async function handleVerifySubmit(e) {
+    e.preventDefault();
+    const title = document.getElementById("verify-course-title").value;
+    const platform = document.getElementById("verify-course-platform").value;
+    const file = document.getElementById("verify-file").files[0];
+    
+    const formData = new FormData();
+    formData.append("course_title", title);
+    formData.append("platform", platform);
+    formData.append("certificate", file);
+
+    const token = localStorage.getItem("token");
+    try {
+      const resp = await fetch("/api/courses/verify", {
+        method: "POST",
+        headers: { "Authorization": `Bearer ${token}` },
+        body: formData
+      });
+      if (resp.ok) {
+        showToast("Certificate uploaded! Course verified ✅");
+        closeModal("verify-modal");
+        loadDashboard();
+      } else {
+        showToast("Error uploading certificate", "error");
+      }
+    } catch (err) {
+      console.error(err);
+      showToast("Network error", "error");
+    }
+  }
+
+  init();
+</script>
+</body>
+</html>

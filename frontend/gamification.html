@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gamification — AI Career Companion</title>
+  <meta name="description" content="Track your XP, level, and achievements on your career journey.">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .gam-page { padding: 5.5rem 0 3rem; }
+
+    .gam-hero { display: flex; align-items: center; gap: 2rem; padding: 2rem; margin-bottom: 2rem; flex-wrap: wrap; }
+    .gam-level-circle {
+      width: 140px; height: 140px; border-radius: 50%; flex-shrink: 0;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      box-shadow: 0 0 40px rgba(108,99,255,0.3);
+      animation: levelGlow 3s ease-in-out infinite alternate;
+    }
+    @keyframes levelGlow {
+      0% { box-shadow: 0 0 40px rgba(108,99,255,0.3); }
+      100% { box-shadow: 0 0 50px rgba(0,212,170,0.4); }
+    }
+    .gam-level-num { font-size: 2.5rem; font-weight: 800; color: #fff; line-height: 1; }
+    .gam-level-label { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: rgba(255,255,255,0.8); }
+    .gam-info { flex: 1; min-width: 200px; }
+    .gam-title { font-size: 1.3rem; font-weight: 700; margin-bottom: 0.5rem; }
+    .gam-xp-text { font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 0.75rem; }
+    .gam-xp-bar { height: 12px; background: rgba(255,255,255,0.06); border-radius: 99px; overflow: hidden; margin-bottom: 0.3rem; }
+    .gam-xp-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width 1s cubic-bezier(0.4,0,0.2,1); }
+    .gam-xp-detail { font-size: 0.78rem; color: var(--text-muted); display: flex; justify-content: space-between; }
+
+    .badges-section { margin-bottom: 2rem; }
+    .badges-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 1rem; }
+    .badge-card {
+      padding: 1.25rem; text-align: center;
+      transition: var(--transition);
+    }
+    .badge-card:hover { transform: translateY(-3px); border-color: rgba(108,99,255,0.3); }
+    .badge-icon { font-size: 2.5rem; margin-bottom: 0.5rem; display: block; }
+    .badge-name { font-size: 0.82rem; font-weight: 600; }
+    .badge-card.locked { opacity: 0.35; filter: grayscale(1); }
+    .badge-card.locked .badge-icon { filter: blur(1px); }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 1rem; }
+    .gam-stat { padding: 1.25rem; text-align: center; }
+    .gam-stat-icon { font-size: 1.5rem; margin-bottom: 0.5rem; }
+    .gam-stat-val { font-size: 1.8rem; font-weight: 800; margin-bottom: 0.15rem; }
+    .gam-stat-label { font-size: 0.82rem; color: var(--text-muted); }
+
+    .level-up-toast {
+      position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(0);
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff; padding: 2rem 3rem; border-radius: var(--radius-lg);
+      font-size: 1.5rem; font-weight: 800; text-align: center;
+      z-index: 300; box-shadow: 0 20px 60px rgba(108,99,255,0.5);
+      transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .level-up-toast.show { transform: translate(-50%, -50%) scale(1); }
+  </style>
+</head>
+<body>
+<div class="bg-gradient"></div>
+
+<nav class="navbar">
+  <a class="navbar-brand" href="index.html">⚡ AI Career Companion</a>
+  <div class="navbar-links">
+    <a href="dashboard.html" class="nav-link">Dashboard</a>
+    <a href="mentor.html" class="nav-link">AI Mentor</a>
+    <a href="courses.html" class="nav-link">Courses</a>
+    <a href="resume-builder.html" class="nav-link">Resume</a>
+    <a href="skills.html" class="nav-link">Skills</a>
+    <a href="gamification.html" class="nav-link active">Rewards</a>
+    <a href="internships.html" class="nav-link">Browse</a>
+    <a href="profile.html" class="nav-link">Profile</a>
+    <button class="btn btn-secondary btn-sm" onclick="logout()">Sign Out</button>
+  </div>
+</nav>
+
+<div class="page gam-page">
+  <div class="container">
+    <h1 style="margin-bottom:0.3rem">🎮 Gamification</h1>
+    <p style="color:var(--text-secondary);margin-bottom:1.5rem">Track your progress, earn XP, and unlock achievements</p>
+
+    <!-- Hero Level Card -->
+    <div class="card gam-hero" id="gam-hero">
+      <div class="skeleton" style="width:140px;height:140px;border-radius:50%"></div>
+      <div style="flex:1"><div class="skeleton" style="height:80px;border-radius:14px"></div></div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-grid" id="stats-grid" style="margin-bottom:2rem">
+      <div class="card gam-stat"><div class="skeleton" style="height:60px;border-radius:10px"></div></div>
+      <div class="card gam-stat"><div class="skeleton" style="height:60px;border-radius:10px"></div></div>
+      <div class="card gam-stat"><div class="skeleton" style="height:60px;border-radius:10px"></div></div>
+    </div>
+
+    <!-- Badges -->
+    <div class="badges-section">
+      <h2 style="margin-bottom:1rem">🏆 Achievements</h2>
+      <div class="badges-grid" id="badges-grid">
+        <div class="card badge-card"><div class="skeleton" style="height:80px;border-radius:10px"></div></div>
+        <div class="card badge-card"><div class="skeleton" style="height:80px;border-radius:10px"></div></div>
+        <div class="card badge-card"><div class="skeleton" style="height:80px;border-radius:10px"></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="level-up-toast" id="level-up">🎉 Level Up!</div>
+
+<script src="js/api.js"></script>
+<script src="js/global.js"></script>
+<script src="js/auth.js"></script>
+<script>
+  requireAuth("student");
+
+  const ALL_BADGES = [
+    { name: "Profile Pro", icon: "👤", desc: "Complete your profile" },
+    { name: "First Apply", icon: "📋", desc: "Apply to your first internship" },
+    { name: "Skill Builder", icon: "🛠️", desc: "Add 5+ skills" },
+    { name: "Resume Master", icon: "📄", desc: "Generate your resume" },
+    { name: "Chat Explorer", icon: "💬", desc: "Use AI Chatbot" },
+    { name: "Road Warrior", icon: "🗺️", desc: "View career roadmap" },
+    { name: "Course Hunter", icon: "📚", desc: "Explore courses" },
+    { name: "Top Applicant", icon: "⭐", desc: "Apply to 5+ internships" },
+    { name: "Mentor Fan", icon: "🧠", desc: "Use AI Mentor" },
+    { name: "Streak Master", icon: "🔥", desc: "3-day login streak" },
+    { name: "Early Bird", icon: "🐦", desc: "First week active" },
+    { name: "Career Ninja", icon: "🥷", desc: "Reach Level 5" },
+  ];
+
+  async function loadGamification() {
+    try {
+      const data = await apiFetch("/api/gamification/me");
+      const userBadges = new Set((data.badges || []).map(b => b.toLowerCase()));
+      const xpForNext = data.next_level_xp;
+      const progressPct = data.progress_pct;
+
+      // Hero
+      document.getElementById("gam-hero").innerHTML = `
+        <div class="gam-level-circle">
+          <div class="gam-level-num">${data.level}</div>
+          <div class="gam-level-label">Level</div>
+        </div>
+        <div class="gam-info">
+          <div class="gam-title">Level ${data.level} Explorer</div>
+          <div class="gam-xp-text"><strong>${data.xp} XP</strong> earned</div>
+          <div class="gam-xp-bar"><div class="gam-xp-fill" id="xp-fill" style="width:0"></div></div>
+          <div class="gam-xp-detail">
+            <span>${progressPct}% to Level ${data.level + 1}</span>
+            <span>${xpForNext - data.xp} XP needed</span>
+          </div>
+        </div>`;
+
+      // Animate XP bar
+      requestAnimationFrame(() => {
+        document.getElementById("xp-fill").style.width = progressPct + "%";
+      });
+
+      // Stats
+      document.getElementById("stats-grid").innerHTML = `
+        <div class="card gam-stat">
+          <div class="gam-stat-icon">⚡</div>
+          <div class="gam-stat-val gradient-text">${data.xp}</div>
+          <div class="gam-stat-label">Total XP</div>
+        </div>
+        <div class="card gam-stat">
+          <div class="gam-stat-icon">🏅</div>
+          <div class="gam-stat-val gradient-text">${data.level}</div>
+          <div class="gam-stat-label">Current Level</div>
+        </div>
+        <div class="card gam-stat">
+          <div class="gam-stat-icon">🏆</div>
+          <div class="gam-stat-val gradient-text">${data.badges.length}</div>
+          <div class="gam-stat-label">Badges Earned</div>
+        </div>`;
+
+      // Badges
+      document.getElementById("badges-grid").innerHTML = ALL_BADGES.map(b => {
+        const earned = userBadges.has(b.name.toLowerCase());
+        return `
+        <div class="card badge-card ${earned ? "" : "locked"}" title="${b.desc}">
+          <span class="badge-icon">${b.icon}</span>
+          <div class="badge-name">${b.name}</div>
+          <div style="font-size:0.72rem;color:var(--text-muted);margin-top:0.25rem">${earned ? "✅ Unlocked" : "🔒 Locked"}</div>
+        </div>`;
+      }).join("");
+
+    } catch (e) {
+      document.getElementById("gam-hero").innerHTML = `<div class="empty-state"><div class="icon">⚠️</div><p>${e.message}</p></div>`;
+    }
+  }
+
+  loadGamification();
+</script>
+</body>
+</html>

@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Skill Graph — AI Career Companion</title>
+  <meta name="description" content="Interactive skill graph visualization — see your skills, gaps, and how they connect.">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .skills-page { padding: 5.5rem 0 3rem; }
+    .graph-container { position: relative; width: 100%; height: 500px; border-radius: var(--radius-lg); background: var(--bg-card); border: 1px solid var(--glass-border); overflow: hidden; margin-bottom: 1.5rem; }
+    .graph-container canvas { width: 100%; height: 100%; cursor: grab; }
+    .graph-container canvas:active { cursor: grabbing; }
+    .graph-legend { display: flex; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem; }
+    .legend-item { display: flex; align-items: center; gap: 0.4rem; font-size: 0.82rem; color: var(--text-secondary); }
+    .legend-dot { width: 10px; height: 10px; border-radius: 50%; }
+    .skill-detail { padding: 1.5rem; margin-bottom: 1.25rem; display: none; animation: pageIn 0.3s ease; }
+    .skill-detail.show { display: block; }
+    .skill-detail h3 { margin-bottom: 0.5rem; }
+    .related-skills { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.5rem; }
+    .related-skill { background: rgba(108,99,255,0.1); border: 1px solid rgba(108,99,255,0.2); color: var(--accent); padding: 0.3rem 0.7rem; border-radius: 8px; font-size: 0.82rem; font-weight: 600; cursor: pointer; transition: var(--transition); }
+    .related-skill:hover { background: rgba(108,99,255,0.2); transform: translateY(-1px); }
+    .your-skills-summary { margin-bottom: 1.5rem; }
+  </style>
+</head>
+<body>
+<div class="bg-gradient"></div>
+
+<nav class="navbar">
+  <a class="navbar-brand" href="index.html">⚡ AI Career Companion</a>
+  <div class="navbar-links">
+    <a href="dashboard.html" class="nav-link">Dashboard</a>
+    <a href="mentor.html" class="nav-link">AI Mentor</a>
+    <a href="courses.html" class="nav-link">Courses</a>
+    <a href="resume-builder.html" class="nav-link">Resume</a>
+    <a href="roadmap.html" class="nav-link">Roadmap</a>
+    <a href="skills.html" class="nav-link active">Skills</a>
+    <a href="internships.html" class="nav-link">Browse</a>
+    <a href="profile.html" class="nav-link">Profile</a>
+    <button class="btn btn-secondary btn-sm" onclick="logout()">Sign Out</button>
+  </div>
+</nav>
+
+<div class="page skills-page">
+  <div class="container">
+    <h1 style="margin-bottom:0.3rem">📊 Skill Graph</h1>
+    <p style="color:var(--text-secondary);margin-bottom:1.5rem">Interactive visualization of your skills, gaps, and how they connect</p>
+
+    <div class="graph-legend" id="graph-legend">
+      <div class="legend-item"><div class="legend-dot" style="background:#22c55e"></div>Your Skills</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#ef4444"></div>Missing Skills</div>
+      <div class="legend-item"><div class="legend-dot" style="background:rgba(108,99,255,0.3)"></div>Connections</div>
+    </div>
+
+    <div class="your-skills-summary card" style="padding:1.25rem" id="skills-summary">
+      <div class="skeleton" style="height:60px;border-radius:10px"></div>
+    </div>
+
+    <div class="graph-container">
+      <canvas id="skill-canvas"></canvas>
+    </div>
+
+    <div class="card skill-detail" id="skill-detail">
+      <h3 id="detail-name">—</h3>
+      <p id="detail-status" style="font-size:0.85rem;margin-bottom:0.5rem"></p>
+      <div style="font-size:0.82rem;color:var(--text-muted);margin-bottom:0.5rem">Related Skills:</div>
+      <div class="related-skills" id="detail-related"></div>
+    </div>
+
+    <div class="card" style="padding:1.25rem" id="readiness-panel">
+      <div class="skeleton" style="height:120px;border-radius:10px"></div>
+    </div>
+  </div>
+</div>
+
+<script src="js/api.js"></script>
+<script src="js/global.js"></script>
+<script src="js/auth.js"></script>
+<script>
+  requireAuth("student");
+
+  const canvas = document.getElementById("skill-canvas");
+  const ctx = canvas.getContext("2d");
+  let nodes = [];
+  let edges = [];
+  let hoveredNode = null;
+  let selectedNode = null;
+
+  function resizeCanvas() {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    canvas.width = rect.width * window.devicePixelRatio;
+    canvas.height = rect.height * window.devicePixelRatio;
+    ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+    canvas.style.width = rect.width + "px";
+    canvas.style.height = rect.height + "px";
+  }
+
+  async function loadSkillData() {
+    try {
+      const data = await apiFetch("/api/skills/gap");
+      const userSkills = new Set(data.student_skills.map(s => s.toLowerCase()));
+      const gapSkills = data.gap_skills.map(g => g.skill);
+      const allSkills = [...data.student_skills, ...gapSkills];
+
+      // Summary
+      document.getElementById("skills-summary").innerHTML = `
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem">
+          <div>
+            <h4>Your Skills (${data.student_skills.length})</h4>
+            <div class="skills-row" style="margin-top:0.5rem">${data.student_skills.map(s => `<span class="skill-tag">${s}</span>`).join("")}</div>
+          </div>
+          <div style="text-align:center">
+            <div class="stat-value gradient-text" style="font-size:2rem">${data.overall_readiness}%</div>
+            <div style="font-size:0.82rem;color:var(--text-muted)">Overall Readiness</div>
+          </div>
+        </div>`;
+
+      // Readiness panel
+      const domains = Object.entries(data.readiness_by_domain || {}).sort((a,b) => b[1] - a[1]);
+      document.getElementById("readiness-panel").innerHTML = `
+        <h4 style="margin-bottom:0.75rem">📊 Domain Readiness</h4>
+        ${domains.map(([d, p]) => `
+          <div style="margin-bottom:0.6rem">
+            <div style="display:flex;justify-content:space-between;margin-bottom:0.2rem">
+              <span style="font-size:0.85rem;font-weight:600">${d}</span>
+              <span style="font-size:0.85rem;font-weight:700;color:var(--accent-2)">${p}%</span>
+            </div>
+            <div style="height:8px;background:rgba(255,255,255,0.06);border-radius:99px;overflow:hidden">
+              <div style="height:100%;width:${p}%;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--accent-2));transition:width 0.8s ease"></div>
+            </div>
+          </div>`).join("")}`;
+
+      // Create nodes
+      resizeCanvas();
+      const w = canvas.width / window.devicePixelRatio;
+      const h = canvas.height / window.devicePixelRatio;
+      const cx = w / 2, cy = h / 2;
+
+      nodes = allSkills.map((skill, i) => {
+        const isOwned = userSkills.has(skill.toLowerCase());
+        const angle = (2 * Math.PI * i) / allSkills.length;
+        const radius = Math.min(w, h) * 0.32 + (Math.random() - 0.5) * 40;
+        return {
+          id: skill,
+          x: cx + Math.cos(angle) * radius,
+          y: cy + Math.sin(angle) * radius,
+          r: isOwned ? 20 : 16,
+          owned: isOwned,
+          vx: 0, vy: 0,
+        };
+      });
+
+      // Create edges between related skills
+      edges = [];
+      for (let i = 0; i < nodes.length; i++) {
+        for (let j = i + 1; j < nodes.length; j++) {
+          // Connect skills that are nearby in the list or share "category"
+          if (Math.abs(i - j) <= 2 || (nodes[i].owned && nodes[j].owned)) {
+            edges.push({ from: i, to: j });
+          }
+        }
+      }
+
+      animate();
+    } catch (e) {
+      document.getElementById("skills-summary").innerHTML = `<p style="color:var(--error)">${e.message}</p>`;
+    }
+  }
+
+  function animate() {
+    // Simple force simulation
+    for (let iter = 0; iter < 2; iter++) {
+      for (let i = 0; i < nodes.length; i++) {
+        for (let j = i + 1; j < nodes.length; j++) {
+          const dx = nodes[j].x - nodes[i].x;
+          const dy = nodes[j].y - nodes[i].y;
+          const dist = Math.sqrt(dx * dx + dy * dy) || 1;
+          const force = 80 / dist;
+          nodes[i].vx -= (dx / dist) * force * 0.01;
+          nodes[i].vy -= (dy / dist) * force * 0.01;
+          nodes[j].vx += (dx / dist) * force * 0.01;
+          nodes[j].vy += (dy / dist) * force * 0.01;
+        }
+      }
+      // Edge attraction
+      edges.forEach(e => {
+        const a = nodes[e.from], b = nodes[e.to];
+        const dx = b.x - a.x, dy = b.y - a.y;
+        const dist = Math.sqrt(dx * dx + dy * dy) || 1;
+        const f = (dist - 100) * 0.003;
+        a.vx += (dx / dist) * f;
+        a.vy += (dy / dist) * f;
+        b.vx -= (dx / dist) * f;
+        b.vy -= (dy / dist) * f;
+      });
+      // Center gravity
+      const w = canvas.width / window.devicePixelRatio;
+      const h = canvas.height / window.devicePixelRatio;
+      nodes.forEach(n => {
+        n.vx += (w / 2 - n.x) * 0.001;
+        n.vy += (h / 2 - n.y) * 0.001;
+        n.vx *= 0.9; n.vy *= 0.9;
+        n.x += n.vx; n.y += n.vy;
+        n.x = Math.max(n.r, Math.min(w - n.r, n.x));
+        n.y = Math.max(n.r, Math.min(h - n.r, n.y));
+      });
+    }
+    draw();
+    requestAnimationFrame(animate);
+  }
+
+  function draw() {
+    const w = canvas.width / window.devicePixelRatio;
+    const h = canvas.height / window.devicePixelRatio;
+    ctx.clearRect(0, 0, w, h);
+
+    // Draw edges
+    edges.forEach(e => {
+      const a = nodes[e.from], b = nodes[e.to];
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      const isHighlight = selectedNode && (nodes[e.from] === selectedNode || nodes[e.to] === selectedNode);
+      ctx.strokeStyle = isHighlight ? "rgba(108,99,255,0.5)" : "rgba(108,99,255,0.12)";
+      ctx.lineWidth = isHighlight ? 2 : 1;
+      ctx.stroke();
+    });
+
+    // Draw nodes
+    nodes.forEach(n => {
+      const isHovered = n === hoveredNode;
+      const isSelected = n === selectedNode;
+      const r = isHovered || isSelected ? n.r + 4 : n.r;
+
+      ctx.beginPath();
+      ctx.arc(n.x, n.y, r, 0, Math.PI * 2);
+      if (n.owned) {
+        const grad = ctx.createRadialGradient(n.x, n.y, 0, n.x, n.y, r);
+        grad.addColorStop(0, "#22c55e");
+        grad.addColorStop(1, "#16a34a");
+        ctx.fillStyle = grad;
+      } else {
+        const grad = ctx.createRadialGradient(n.x, n.y, 0, n.x, n.y, r);
+        grad.addColorStop(0, "#ef4444");
+        grad.addColorStop(1, "#dc2626");
+        ctx.fillStyle = grad;
+      }
+      ctx.fill();
+
+      if (isSelected || isHovered) {
+        ctx.strokeStyle = "#fff";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+
+      // Label
+      ctx.fillStyle = "#fff";
+      ctx.font = `${isHovered || isSelected ? "bold " : ""}${Math.max(9, r * 0.55)}px Inter, sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      const label = n.id.length > 10 ? n.id.slice(0, 9) + "…" : n.id;
+      ctx.fillText(label, n.x, n.y + r + 12);
+    });
+  }
+
+  // Mouse interaction
+  canvas.addEventListener("mousemove", e => {
+    const rect = canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+    hoveredNode = null;
+    nodes.forEach(n => {
+      const dx = n.x - mx, dy = n.y - my;
+      if (Math.sqrt(dx * dx + dy * dy) < n.r + 4) hoveredNode = n;
+    });
+    canvas.style.cursor = hoveredNode ? "pointer" : "grab";
+  });
+
+  canvas.addEventListener("click", e => {
+    if (hoveredNode) {
+      selectedNode = hoveredNode;
+      showDetail(selectedNode);
+    } else {
+      selectedNode = null;
+      document.getElementById("skill-detail").classList.remove("show");
+    }
+  });
+
+  function showDetail(node) {
+    const panel = document.getElementById("skill-detail");
+    panel.classList.add("show");
+    document.getElementById("detail-name").textContent = node.id;
+    document.getElementById("detail-status").innerHTML = node.owned
+      ? `<span class="badge badge-green">✅ You have this skill</span>`
+      : `<span class="badge badge-pink">📚 Skill to learn</span>`;
+
+    // Find connected skills
+    const connected = [];
+    edges.forEach(e => {
+      if (nodes[e.from] === node) connected.push(nodes[e.to].id);
+      if (nodes[e.to] === node) connected.push(nodes[e.from].id);
+    });
+    document.getElementById("detail-related").innerHTML = connected.map(s =>
+      `<span class="related-skill" onclick="selectSkillByName('${s}')">${s}</span>`
+    ).join("");
+  }
+
+  function selectSkillByName(name) {
+    const node = nodes.find(n => n.id === name);
+    if (node) { selectedNode = node; showDetail(node); }
+  }
+
+  window.addEventListener("resize", resizeCanvas);
+  loadSkillData();
+</script>
+</body>
+</html>

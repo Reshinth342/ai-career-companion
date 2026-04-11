@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Career Roadmap — AI Career Companion</title>
+  <meta name="description" content="AI-generated career roadmaps with step-by-step learning paths.">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .roadmap-page { padding: 5.5rem 0 3rem; }
+    .domain-selector { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 2rem; }
+    .domain-chip { background: var(--glass); border: 1px solid var(--glass-border); color: var(--text-secondary); padding: 0.5rem 1rem; border-radius: 10px; font-size: 0.85rem; font-weight: 600; cursor: pointer; transition: var(--transition); }
+    .domain-chip:hover { border-color: var(--accent); color: var(--accent); }
+    .domain-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+    .timeline { position: relative; padding-left: 2.5rem; }
+    .timeline::before { content: ""; position: absolute; left: 14px; top: 0; bottom: 0; width: 2px; background: linear-gradient(180deg, var(--accent), var(--accent-2), rgba(108,99,255,0.1)); border-radius: 99px; }
+
+    .timeline-item { position: relative; margin-bottom: 1.5rem; animation: fadeSlide 0.4s ease forwards; opacity: 0; }
+    .timeline-item:nth-child(1) { animation-delay: 0.05s; }
+    .timeline-item:nth-child(2) { animation-delay: 0.15s; }
+    .timeline-item:nth-child(3) { animation-delay: 0.25s; }
+    .timeline-item:nth-child(4) { animation-delay: 0.35s; }
+    .timeline-item:nth-child(5) { animation-delay: 0.45s; }
+    @keyframes fadeSlide { to { opacity: 1; transform: translateX(0); } from { opacity: 0; transform: translateX(-10px); } }
+
+    .timeline-dot { position: absolute; left: -2.5rem; top: 1.5rem; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--accent); background: var(--bg-primary); z-index: 1; }
+    .timeline-item.learn .timeline-dot { background: var(--accent); }
+    .timeline-item.practice .timeline-dot { background: var(--accent-2); border-color: var(--accent-2); }
+    .timeline-item.build .timeline-dot { background: #f59e0b; border-color: #f59e0b; }
+    .timeline-item.apply .timeline-dot { background: #22c55e; border-color: #22c55e; }
+
+    .phase-badge { display: inline-flex; padding: 0.2rem 0.65rem; border-radius: 6px; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.5rem; }
+    .phase-badge.learn { background: rgba(108,99,255,0.15); color: var(--accent); }
+    .phase-badge.practice { background: rgba(0,212,170,0.15); color: var(--accent-2); }
+    .phase-badge.build { background: rgba(245,158,11,0.15); color: #f59e0b; }
+    .phase-badge.apply { background: rgba(34,197,94,0.15); color: #22c55e; }
+
+    .tl-card { padding: 1.25rem 1.5rem; }
+    .tl-card h3 { font-size: 1.05rem; margin-bottom: 0.3rem; }
+    .tl-card p { font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.75rem; }
+    .tl-meta { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-bottom: 0.75rem; }
+    .tl-duration { font-size: 0.78rem; color: var(--text-muted); display: flex; align-items: center; gap: 0.3rem; }
+
+    .tl-resources { margin-top: 0.5rem; }
+    .tl-resources-title { font-size: 0.75rem; color: var(--text-muted); font-weight: 600; margin-bottom: 0.3rem; }
+    .tl-resources ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 0.3rem; }
+    .tl-resources li { font-size: 0.78rem; color: var(--text-secondary); background: rgba(255,255,255,0.04); padding: 0.2rem 0.6rem; border-radius: 6px; border: 1px solid var(--glass-border); }
+
+    .roadmap-summary { display: flex; align-items: center; gap: 1rem; padding: 1.25rem; margin-bottom: 1.5rem; }
+    .roadmap-summary .domain-title { font-size: 1.3rem; font-weight: 700; }
+    .roadmap-summary .domain-duration { font-size: 0.9rem; color: var(--text-muted); }
+
+    /* Extra tabs below roadmap */
+    .extras { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px,1fr)); gap: 1.25rem; margin-top: 2.5rem; }
+    .extra-card { padding: 1.5rem; cursor: pointer; transition: var(--transition); }
+    .extra-card:hover { transform: translateY(-2px); border-color: var(--accent); }
+    .extra-icon { font-size: 2rem; margin-bottom: 0.75rem; }
+    .extra-card h3 { margin-bottom: 0.3rem; }
+    .extra-card p { font-size: 0.85rem; color: var(--text-secondary); }
+  </style>
+</head>
+<body>
+<div class="bg-gradient"></div>
+
+<nav class="navbar">
+  <a class="navbar-brand" href="index.html">⚡ AI Career Companion</a>
+  <div class="navbar-links">
+    <a href="dashboard.html" class="nav-link">Dashboard</a>
+    <a href="mentor.html" class="nav-link">AI Mentor</a>
+    <a href="chatbot.html" class="nav-link">AI Chatbot</a>
+    <a href="resume-builder.html" class="nav-link">Resume</a>
+    <a href="roadmap.html" class="nav-link active">Roadmap</a>
+    <a href="internships.html" class="nav-link">Browse</a>
+    <a href="profile.html" class="nav-link">Profile</a>
+    <button class="btn btn-secondary btn-sm" onclick="logout()">Sign Out</button>
+  </div>
+</nav>
+
+<div class="page roadmap-page">
+  <div class="container">
+    <h1 style="margin-bottom:0.5rem">🗺 Career Roadmap</h1>
+    <p style="color:var(--text-secondary);margin-bottom:1.5rem">AI-generated step-by-step learning paths to achieve your dream career</p>
+
+    <div class="domain-selector" id="domain-selector">
+      <button class="domain-chip active" onclick="selectDomain('Machine Learning', this)">🤖 Machine Learning</button>
+      <button class="domain-chip" onclick="selectDomain('Data Science', this)">📊 Data Science</button>
+      <button class="domain-chip" onclick="selectDomain('Full Stack Development', this)">💻 Full Stack</button>
+      <button class="domain-chip" onclick="selectDomain('Cybersecurity', this)">🔒 Cybersecurity</button>
+      <button class="domain-chip" onclick="selectDomain('Mobile Development', this)">📱 Mobile Dev</button>
+      <button class="domain-chip" onclick="selectDomain('Cloud Computing', this)">☁️ Cloud</button>
+    </div>
+
+    <div id="roadmap-content">
+      <div class="skeleton" style="height:300px;border-radius:14px"></div>
+    </div>
+
+    <!-- Extra features -->
+    <div class="extras">
+      <div class="card extra-card" onclick="window.location='chatbot.html'">
+        <div class="extra-icon">💬</div>
+        <h3>AI Career Chatbot</h3>
+        <p>Get personalized career advice from your AI mentor</p>
+      </div>
+      <div class="card extra-card" onclick="loadProjectIdeas()">
+        <div class="extra-icon">💡</div>
+        <h3>Project Ideas</h3>
+        <p>AI-generated project ideas based on your skills</p>
+      </div>
+      <div class="card extra-card" onclick="loadInterviewQuestions()">
+        <div class="extra-icon">🎤</div>
+        <h3>Interview Prep</h3>
+        <p>Practice with AI-generated mock interview questions</p>
+      </div>
+    </div>
+
+    <!-- Project Ideas Modal -->
+    <div class="modal-overlay" id="projects-modal">
+      <div class="modal" style="max-width:700px;max-height:80vh;overflow-y:auto">
+        <div class="modal-header"><h3>💡 Project Ideas</h3><button class="modal-close" onclick="closeModal('projects-modal')">×</button></div>
+        <div id="projects-content"><div class="skeleton" style="height:200px;border-radius:14px"></div></div>
+      </div>
+    </div>
+
+    <!-- Interview Modal -->
+    <div class="modal-overlay" id="interview-modal">
+      <div class="modal" style="max-width:700px;max-height:80vh;overflow-y:auto">
+        <div class="modal-header"><h3>🎤 Mock Interview</h3><button class="modal-close" onclick="closeModal('interview-modal')">×</button></div>
+        <div id="interview-content"><div class="skeleton" style="height:200px;border-radius:14px"></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="js/api.js"></script>
+<script src="js/global.js"></script>
+<script src="js/auth.js"></script>
+<script>
+  requireAuth("student");
+
+  async function selectDomain(domain, el) {
+    document.querySelectorAll(".domain-chip").forEach(c => c.classList.remove("active"));
+    if (el) el.classList.add("active");
+    loadRoadmap(domain);
+  }
+
+  async function loadRoadmap(domain) {
+    const container = document.getElementById("roadmap-content");
+    container.innerHTML = '<div class="skeleton" style="height:300px;border-radius:14px"></div>';
+    try {
+      const data = await apiFetch(`/api/roadmap/${encodeURIComponent(domain)}`);
+      let html = `
+        <div class="card roadmap-summary">
+          <div>
+            <div class="domain-title">${data.domain}</div>
+            <div class="domain-duration">⏱ Total: ${data.total_duration}</div>
+          </div>
+        </div>
+        <div class="timeline">`;
+      data.steps.forEach(step => {
+        const cls = step.phase.toLowerCase();
+        html += `
+          <div class="timeline-item ${cls}">
+            <div class="timeline-dot"></div>
+            <div class="card tl-card">
+              <span class="phase-badge ${cls}">${step.phase}</span>
+              <h3>${step.title}</h3>
+              <p>${step.description}</p>
+              <div class="tl-meta">
+                <span class="tl-duration">⏱ ${step.duration}</span>
+                <div class="skills-row">${step.skills.map(s => `<span class="skill-tag">${s}</span>`).join("")}</div>
+              </div>
+              <div class="tl-resources">
+                <div class="tl-resources-title">📚 Resources</div>
+                <ul>${step.resources.map(r => `<li>${r}</li>`).join("")}</ul>
+              </div>
+            </div>
+          </div>`;
+      });
+      html += "</div>";
+      container.innerHTML = html;
+    } catch (e) {
+      container.innerHTML = `<div class="card" style="padding:2rem;text-align:center;color:var(--error)">${e.message}</div>`;
+    }
+  }
+
+  async function loadProjectIdeas() {
+    document.getElementById("projects-modal").classList.add("open");
+    const content = document.getElementById("projects-content");
+    content.innerHTML = '<div class="skeleton" style="height:200px;border-radius:14px"></div>';
+    try {
+      const data = await apiFetch("/api/projects/ideas");
+      content.innerHTML = data.projects.map(p => {
+        const diffColors = { beginner: "badge-green", intermediate: "badge-yellow", advanced: "badge-pink" };
+        return `<div class="card" style="padding:1.25rem;margin-bottom:0.75rem">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:0.5rem">
+            <h4 style="margin:0">${p.title}</h4>
+            <span class="badge ${diffColors[p.difficulty] || 'badge-gray'}">${p.difficulty}</span>
+          </div>
+          <p style="font-size:0.85rem;color:var(--text-secondary);margin-bottom:0.5rem">${p.description}</p>
+          <div style="display:flex;flex-wrap:wrap;gap:0.3rem;margin-bottom:0.5rem">${p.tech_stack.map(t => `<span class="skill-tag">${t}</span>`).join("")}</div>
+          <div style="font-size:0.78rem;color:var(--text-muted)">⏱ ${p.estimated_time}</div>
+        </div>`;
+      }).join("");
+    } catch (e) { content.innerHTML = `<p style="color:var(--error)">${e.message}</p>`; }
+  }
+
+  async function loadInterviewQuestions() {
+    document.getElementById("interview-modal").classList.add("open");
+    const content = document.getElementById("interview-content");
+    content.innerHTML = '<div class="skeleton" style="height:200px;border-radius:14px"></div>';
+    try {
+      const data = await apiFetch("/api/interview/questions");
+      content.innerHTML = `<p style="margin-bottom:1rem;font-size:0.85rem;color:var(--text-secondary)">Domain: <strong>${data.domain}</strong></p>` +
+        data.questions.map(q => {
+          const diffColors = { easy: "badge-green", medium: "badge-yellow", hard: "badge-pink" };
+          return `<div class="card" style="padding:1rem;margin-bottom:0.75rem">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:0.5rem">
+              <span class="badge ${q.category === 'technical' ? 'badge-purple' : 'badge-teal'}">${q.category}</span>
+              <span class="badge ${diffColors[q.difficulty] || 'badge-gray'}">${q.difficulty}</span>
+            </div>
+            <p style="font-weight:600;margin-bottom:0.5rem">${q.question}</p>
+            <textarea class="form-textarea" id="ans-${q.id}" placeholder="Type your answer here…" rows="3" style="font-size:0.85rem"></textarea>
+            <button class="btn btn-secondary btn-sm" style="margin-top:0.5rem" onclick="getInterviewFeedback(${q.id}, '${q.question.replace(/'/g, "\\'")}')">Get AI Feedback</button>
+            <div id="fb-${q.id}" style="margin-top:0.5rem"></div>
+          </div>`;
+        }).join("");
+    } catch (e) { content.innerHTML = `<p style="color:var(--error)">${e.message}</p>`; }
+  }
+
+  async function getInterviewFeedback(qid, question) {
+    const answer = document.getElementById(`ans-${qid}`).value.trim();
+    if (!answer) { showToast("Please type an answer first", "error"); return; }
+    const fb = document.getElementById(`fb-${qid}`);
+    fb.innerHTML = '<div class="skeleton" style="height:60px;border-radius:8px"></div>';
+    try {
+      const data = await apiFetch("/api/interview/feedback", {
+        method: "POST",
+        body: JSON.stringify({ question_id: qid, question, answer }),
+      });
+      const c = data.score >= 70 ? "var(--success)" : data.score >= 40 ? "var(--warning)" : "var(--error)";
+      fb.innerHTML = `<div style="background:rgba(255,255,255,0.03);border:1px solid var(--glass-border);border-radius:10px;padding:0.75rem;font-size:0.82rem">
+        <div style="font-weight:700;color:${c};margin-bottom:0.3rem">Score: ${data.score}/100</div>
+        <p style="margin-bottom:0.3rem">${data.feedback}</p>
+        <div style="margin-bottom:0.3rem"><strong style="color:var(--accent-2)">✅ Strengths:</strong> ${data.strengths.join(", ")}</div>
+        <div style="margin-bottom:0.3rem"><strong style="color:var(--accent-3)">📈 Improve:</strong> ${data.improvements.join(", ")}</div>
+        <div><strong style="color:var(--accent)">💡 Sample:</strong> ${data.sample_answer}</div>
+      </div>`;
+    } catch (e) { fb.innerHTML = `<p style="color:var(--error)">${e.message}</p>`; }
+  }
+
+  function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+  document.querySelectorAll(".modal-overlay").forEach(m => m.addEventListener("click", e => { if (e.target === e.currentTarget) m.classList.remove("open"); }));
+
+  // Load initial roadmap (user's preferred domain or ML)
+  (async function() {
+    try {
+      const data = await apiFetch("/api/roadmap");
+      // Find and activate the matching domain chip
+      const chips = document.querySelectorAll(".domain-chip");
+      chips.forEach(c => c.classList.remove("active"));
+      chips.forEach(c => { if (c.textContent.toLowerCase().includes(data.domain.toLowerCase().split(" ")[0])) c.classList.add("active"); });
+      // Render roadmap directly
+      const container = document.getElementById("roadmap-content");
+      let html = `<div class="card roadmap-summary"><div><div class="domain-title">${data.domain}</div><div class="domain-duration">⏱ Total: ${data.total_duration}</div></div></div><div class="timeline">`;
+      data.steps.forEach(step => {
+        const cls = step.phase.toLowerCase();
+        html += `<div class="timeline-item ${cls}"><div class="timeline-dot"></div><div class="card tl-card"><span class="phase-badge ${cls}">${step.phase}</span><h3>${step.title}</h3><p>${step.description}</p><div class="tl-meta"><span class="tl-duration">⏱ ${step.duration}</span><div class="skills-row">${step.skills.map(s => `<span class="skill-tag">${s}</span>`).join("")}</div></div><div class="tl-resources"><div class="tl-resources-title">📚 Resources</div><ul>${step.resources.map(r => `<li>${r}</li>`).join("")}</ul></div></div></div>`;
+      });
+      html += "</div>";
+      container.innerHTML = html;
+    } catch (_) { loadRoadmap("Machine Learning"); }
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Panel — AI Career Companion</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    .admin-layout { display: grid; grid-template-columns: 220px 1fr; gap: 1.5rem; padding-top: 2rem; min-height: calc(100vh - 80px); }
+    @media(max-width:800px){.admin-layout{grid-template-columns:1fr}}
+    .admin-sidebar { background: var(--bg-card); border: 1px solid var(--glass-border); border-radius: var(--radius-lg); padding: 1.5rem; height: fit-content; position: sticky; top: 90px; }
+    .admin-nav-link { display: flex; align-items: center; gap: 0.6rem; padding: 0.65rem 0.75rem; border-radius: 9px; color: var(--text-secondary); font-size: 0.875rem; font-weight: 500; cursor: pointer; transition: var(--transition); margin-bottom: 0.25rem; border: none; background: none; width: 100%; text-align: left; }
+    .admin-nav-link:hover, .admin-nav-link.active { color: var(--accent); background: rgba(108,99,255,0.1); }
+    .admin-view { display: none; }
+    .admin-view.active { display: block; }
+    .stats-4 { display: grid; grid-template-columns: repeat(4,1fr); gap: 1rem; margin-bottom: 2rem; }
+    @media(max-width:700px){.stats-4{grid-template-columns:1fr 1fr}}
+    .charts-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; margin-bottom: 2rem; }
+    @media(max-width:700px){.charts-row{grid-template-columns:1fr}}
+    .chart-card { padding: 1.5rem; }
+    .action-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 0.75rem; }
+    .status-pill { display: inline-block; padding: 0.2rem 0.6rem; border-radius: 99px; font-size: 0.75rem; font-weight: 600; }
+    .pill-applied { background:rgba(255,255,255,0.08); color:var(--text-secondary); }
+    .pill-shortlisted { background:rgba(245,158,11,0.15); color:var(--warning); }
+    .pill-accepted { background:rgba(34,197,94,0.12); color:var(--success); }
+    .pill-rejected { background:rgba(239,68,68,0.12); color:var(--error); }
+    .form-row { display: grid; grid-template-columns:1fr 1fr; gap:1rem; }
+  </style>
+</head>
+<body>
+<div class="bg-gradient"></div>
+
+<nav class="navbar">
+  <a class="navbar-brand" href="admin.html">⚡ AI Career Companion Admin</a>
+  <div class="navbar-links">
+    <span style="font-size:0.8rem;color:var(--text-muted);background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.3);padding:3px 10px;border-radius:99px;font-weight:600;color:var(--warning)">Admin</span>
+    <button class="btn btn-secondary btn-sm" onclick="logout()">Sign Out</button>
+  </div>
+</nav>
+
+<div class="page">
+  <div class="container">
+    <div class="admin-layout">
+
+      <!-- Sidebar -->
+      <div class="admin-sidebar">
+        <div style="font-weight:700;margin-bottom:1.25rem;font-size:0.8rem;text-transform:uppercase;letter-spacing:0.05em;color:var(--text-muted)">Admin Panel</div>
+        <button class="admin-nav-link active" onclick="switchView('analytics',this)">📊 Analytics</button>
+        <button class="admin-nav-link" onclick="switchView('internships',this)">💼 Internships</button>
+        <button class="admin-nav-link" onclick="switchView('applications',this)">📋 Applications</button>
+        <button class="admin-nav-link" onclick="switchView('students',this)">👥 Students</button>
+      </div>
+
+      <!-- Content -->
+      <div>
+
+        <!-- ── Analytics View ── -->
+        <div class="admin-view active" id="view-analytics">
+          <h2 style="margin-bottom:1.5rem">Platform Analytics</h2>
+          <div class="stats-4" id="analytics-stats">
+            <div class="card stat-card"><div class="stat-value gradient-text" id="a-students">—</div><div class="stat-label">Students</div></div>
+            <div class="card stat-card"><div class="stat-value gradient-text" id="a-internships">—</div><div class="stat-label">Internships</div></div>
+            <div class="card stat-card"><div class="stat-value gradient-text" id="a-applications">—</div><div class="stat-label">Applications</div></div>
+            <div class="card stat-card"><div class="stat-value gradient-text" id="a-companies">—</div><div class="stat-label">Companies</div></div>
+          </div>
+          <div class="charts-row">
+            <div class="card chart-card">
+              <h4 style="margin-bottom:1rem">Applications by Status</h4>
+              <canvas id="status-chart" height="200"></canvas>
+            </div>
+            <div class="card chart-card">
+              <h4 style="margin-bottom:1rem">Internships by Domain</h4>
+              <canvas id="domain-chart" height="200"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── Internships View ── -->
+        <div class="admin-view" id="view-internships">
+          <div class="action-bar">
+            <h2>Manage Internships</h2>
+            <button class="btn btn-primary" onclick="openAddInternship()">+ Add Internship</button>
+          </div>
+          <div class="table-wrap">
+            <table id="internships-table">
+              <thead><tr><th>Title</th><th>Company</th><th>Domain</th><th>Stipend</th><th>Status</th><th>Actions</th></tr></thead>
+              <tbody id="internships-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ── Applications View ── -->
+        <div class="admin-view" id="view-applications">
+          <h2 style="margin-bottom:1.25rem">All Applications</h2>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Student</th><th>Internship</th><th>Status</th><th>Applied</th><th>Actions</th></tr></thead>
+              <tbody id="apps-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ── Students View ── -->
+        <div class="admin-view" id="view-students">
+          <h2 style="margin-bottom:1.25rem">Registered Students</h2>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Email</th><th>Name</th><th>University</th><th>Skills</th><th>Applications</th></tr></thead>
+              <tbody id="students-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Add / Edit Internship Modal -->
+<div class="modal-overlay" id="intern-modal">
+  <div class="modal" style="max-width:620px">
+    <div class="modal-header">
+      <h3 id="modal-intern-title">Add Internship</h3>
+      <button class="modal-close" onclick="closeInternModal()">×</button>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:1rem">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Title</label>
+          <input class="form-input" id="m-title" placeholder="ML Engineer Intern">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Company</label>
+          <select class="form-select" id="m-company"></select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Domain</label>
+          <select class="form-select" id="m-domain">
+            <option>Machine Learning</option><option>Data Science</option><option>Software Development</option>
+            <option>Frontend Development</option><option>Backend Development</option><option>Full Stack Development</option>
+            <option>NLP / AI</option><option>Computer Vision</option><option>Cybersecurity</option>
+            <option>Cloud Computing</option><option>Mobile Development</option><option>FinTech</option>
+            <option>Data Engineering</option><option>AI Research</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Location</label>
+          <input class="form-input" id="m-location" placeholder="Remote / City, Country">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Stipend ($/month)</label>
+          <input class="form-input" type="number" id="m-stipend" placeholder="5000">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Duration</label>
+          <input class="form-input" id="m-duration" placeholder="3 months">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Required Skills (comma-separated)</label>
+        <input class="form-input" id="m-requirements" placeholder="Python, Machine Learning, SQL">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Description</label>
+        <textarea class="form-textarea" id="m-description" rows="3"></textarea>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Deadline</label>
+          <input class="form-input" type="date" id="m-deadline">
+        </div>
+        <label style="display:flex;align-items:center;gap:0.5rem;padding-top:1.5rem;cursor:pointer">
+          <input type="checkbox" id="m-remote" style="accent-color:var(--accent)"> Remote
+        </label>
+      </div>
+      <button class="btn btn-primary btn-full" id="intern-save-btn" onclick="saveInternship()">Save Internship</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/api.js"></script>
+<script src="js/global.js"></script>
+<script src="js/auth.js"></script>
+<script>
+  requireAuth("admin");
+  let editId = null;
+  let companies = [];
+  let statusChart, domainChart;
+
+  async function init() {
+    await loadAnalytics();
+    await loadInternships();
+    await loadApplications();
+    await loadStudents();
+    await loadCompaniesForSelect();
+  }
+
+  async function loadAnalytics() {
+    try {
+      const d = await apiFetch("/api/admin/analytics");
+      document.getElementById("a-students").textContent = d.total_students;
+      document.getElementById("a-internships").textContent = d.total_internships;
+      document.getElementById("a-applications").textContent = d.total_applications;
+      document.getElementById("a-companies").textContent = d.total_companies;
+
+      // Status chart
+      const statusCtx = document.getElementById("status-chart").getContext("2d");
+      if (statusChart) statusChart.destroy();
+      const statusData = d.applications_by_status || {};
+      statusChart = new Chart(statusCtx, {
+        type: "doughnut",
+        data: {
+          labels: Object.keys(statusData).map(k => k.charAt(0).toUpperCase()+k.slice(1)),
+          datasets: [{ data: Object.values(statusData), backgroundColor: ["#6c63ff","#f59e0b","#22c55e","#ef4444"], borderWidth: 0 }]
+        },
+        options: { plugins: { legend: { labels: { color: "#f0f0f8", font: { size: 12 } } } }, cutout: "65%" }
+      });
+
+      // Domain chart
+      const domainCtx = document.getElementById("domain-chart").getContext("2d");
+      if (domainChart) domainChart.destroy();
+      domainChart = new Chart(domainCtx, {
+        type: "bar",
+        data: {
+          labels: d.top_domains.map(x => x.domain),
+          datasets: [{ label: "Internships", data: d.top_domains.map(x => x.count), backgroundColor: "rgba(108,99,255,0.6)", borderRadius: 6, borderWidth: 0 }]
+        },
+        options: {
+          indexAxis: "y",
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: "#f0f0f8" }, grid: { color: "rgba(255,255,255,0.05)" } },
+            y: { ticks: { color: "#f0f0f8" }, grid: { display: false } }
+          }
+        }
+      });
+    } catch (e) { console.error(e); }
+  }
+
+  async function loadInternships() {
+    try {
+      const list = await apiFetch("/api/internships");
+      const tbody = document.getElementById("internships-tbody");
+      tbody.innerHTML = list.map(i => `
+        <tr>
+          <td style="font-weight:500">${i.title}</td>
+          <td>${i.company?.name || "—"}</td>
+          <td><span class="badge badge-purple">${i.domain}</span></td>
+          <td>${i.stipend ? `$${i.stipend}` : "—"}</td>
+          <td><span class="status-pill ${i.is_approved?'pill-accepted':'pill-rejected'}">${i.is_approved?"Active":"Inactive"}</span></td>
+          <td>
+            <div style="display:flex;gap:0.5rem">
+              <button class="btn btn-secondary btn-sm" onclick="editInternship(${JSON.stringify(i).replace(/"/g,'&quot;')})">Edit</button>
+              <button class="btn btn-sm" style="background:rgba(239,68,68,0.15);color:var(--error)" onclick="deleteInternship(${i.id})">Delete</button>
+              <button class="btn btn-sm badge-gray" onclick="toggleApprove(${i.id})">${i.is_approved?"Deactivate":"Activate"}</button>
+            </div>
+          </td>
+        </tr>
+      `).join("");
+    } catch (e) { console.error(e); }
+  }
+
+  async function loadApplications() {
+    try {
+      const apps = await apiFetch("/api/applications/admin/all");
+      const tbody = document.getElementById("apps-tbody");
+      tbody.innerHTML = apps.map(a => `
+        <tr>
+          <td>${a.student_email}</td>
+          <td style="font-weight:500">${a.internship_title}</td>
+          <td><span class="status-pill pill-${a.status}">${a.status}</span></td>
+          <td style="color:var(--text-muted)">${new Date(a.applied_at).toLocaleDateString()}</td>
+          <td>
+            <select class="form-select" style="font-size:0.8rem;padding:0.3rem 0.6rem" onchange="updateAppStatus(${a.id}, this.value)">
+              <option value="applied" ${a.status==="applied"?"selected":""}>Applied</option>
+              <option value="shortlisted" ${a.status==="shortlisted"?"selected":""}>Shortlisted</option>
+              <option value="accepted" ${a.status==="accepted"?"selected":""}>Accepted</option>
+              <option value="rejected" ${a.status==="rejected"?"selected":""}>Rejected</option>
+            </select>
+          </td>
+        </tr>
+      `).join("");
+    } catch (e) { console.error(e); }
+  }
+
+  async function loadStudents() {
+    try {
+      const students = await apiFetch("/api/admin/students");
+      const tbody = document.getElementById("students-tbody");
+      tbody.innerHTML = students.map(s => `
+        <tr>
+          <td>${s.email}</td>
+          <td>${s.full_name || "—"}</td>
+          <td>${s.university || "—"}</td>
+          <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${s.skills || "—"}</td>
+          <td style="text-align:center"><span class="badge badge-purple">${s.application_count}</span></td>
+        </tr>
+      `).join("");
+    } catch (e) { console.error(e); }
+  }
+
+  async function loadCompaniesForSelect() {
+    try {
+      companies = await apiFetch("/api/admin/companies");
+      const sel = document.getElementById("m-company");
+      sel.innerHTML = companies.map(c => `<option value="${c.id}">${c.name}</option>`).join("");
+    } catch (e) { console.error(e); }
+  }
+
+  function switchView(name, el) {
+    document.querySelectorAll(".admin-view").forEach(v => v.classList.remove("active"));
+    document.querySelectorAll(".admin-nav-link").forEach(b => b.classList.remove("active"));
+    document.getElementById(`view-${name}`).classList.add("active");
+    el.classList.add("active");
+  }
+
+  function openAddInternship() {
+    editId = null;
+    document.getElementById("modal-intern-title").textContent = "Add Internship";
+    ["m-title","m-location","m-stipend","m-duration","m-requirements","m-description","m-deadline"].forEach(id => document.getElementById(id).value = "");
+    document.getElementById("m-remote").checked = false;
+    document.getElementById("intern-modal").classList.add("open");
+  }
+
+  function editInternship(i) {
+    editId = i.id;
+    document.getElementById("modal-intern-title").textContent = "Edit Internship";
+    document.getElementById("m-title").value = i.title;
+    document.getElementById("m-domain").value = i.domain;
+    document.getElementById("m-location").value = i.location;
+    document.getElementById("m-stipend").value = i.stipend;
+    document.getElementById("m-duration").value = i.duration;
+    document.getElementById("m-requirements").value = i.requirements;
+    document.getElementById("m-description").value = i.description;
+    document.getElementById("m-deadline").value = i.deadline;
+    document.getElementById("m-remote").checked = i.is_remote;
+    document.getElementById("m-company").value = i.company_id;
+    document.getElementById("intern-modal").classList.add("open");
+  }
+
+  function closeInternModal() { document.getElementById("intern-modal").classList.remove("open"); }
+
+  async function saveInternship() {
+    const btn = document.getElementById("intern-save-btn");
+    btn.disabled = true; btn.textContent = "Saving…";
+    const payload = {
+      title: document.getElementById("m-title").value,
+      company_id: parseInt(document.getElementById("m-company").value),
+      domain: document.getElementById("m-domain").value,
+      location: document.getElementById("m-location").value,
+      stipend: parseInt(document.getElementById("m-stipend").value) || 0,
+      duration: document.getElementById("m-duration").value,
+      requirements: document.getElementById("m-requirements").value,
+      description: document.getElementById("m-description").value,
+      deadline: document.getElementById("m-deadline").value,
+      is_remote: document.getElementById("m-remote").checked
+    };
+    try {
+      if (editId) {
+        await apiFetch(`/api/internships/${editId}`, { method: "PUT", body: JSON.stringify(payload) });
+        showToast("Internship updated!", "success");
+      } else {
+        await apiFetch("/api/internships", { method: "POST", body: JSON.stringify(payload) });
+        showToast("Internship created!", "success");
+      }
+      closeInternModal();
+      loadInternships();
+      loadAnalytics();
+    } catch (e) { showToast(e.message, "error"); }
+    btn.disabled = false; btn.textContent = "Save Internship";
+  }
+
+  async function deleteInternship(id) {
+    if (!confirm("Delete this internship?")) return;
+    try {
+      await apiFetch(`/api/internships/${id}`, { method: "DELETE" });
+      showToast("Internship deleted", "info");
+      loadInternships(); loadAnalytics();
+    } catch (e) { showToast(e.message, "error"); }
+  }
+
+  async function toggleApprove(id) {
+    try {
+      await apiFetch(`/api/internships/${id}/approve`, { method: "PATCH" });
+      loadInternships();
+    } catch (e) { showToast(e.message, "error"); }
+  }
+
+  async function updateAppStatus(id, status) {
+    try {
+      await apiFetch(`/api/applications/${id}/status?status=${status}`, { method: "PATCH" });
+      showToast("Status updated", "success");
+      loadAnalytics();
+    } catch (e) { showToast(e.message, "error"); }
+  }
+
+  document.getElementById("intern-modal").addEventListener("click", e => { if(e.target===e.currentTarget) closeInternModal(); });
+  init();
+</script>
+</body>
+</html>

@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Mock Interview — AI Career Companion</title>
+  <meta name="description" content="Practice interviews with an AI interviewer. Get real-time feedback on your answers and improve your confidence.">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .interview-page { padding: 5.5rem 0 3rem; }
+    .interview-header { text-align: center; padding: 2rem 0 2.5rem; max-width: 640px; margin: 0 auto; }
+
+    .setup-panel { max-width: 560px; margin: 0 auto; }
+    .setup-card { padding: 2rem; }
+    .role-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-top: 1.25rem; }
+    @media(max-width:500px) { .role-grid { grid-template-columns: 1fr; } }
+    .role-option {
+      padding: 1.25rem; cursor: pointer; text-align: center;
+      transition: all 0.25s;
+    }
+    .role-option:hover { border-color: var(--accent); }
+    .role-option.selected { border-color: var(--accent); background: rgba(108,99,255,0.1); box-shadow: var(--glow-sm); }
+    .role-option .role-icon { font-size: 2rem; margin-bottom: 0.5rem; }
+    .role-option h4 { margin-bottom: 0.25rem; }
+    .role-option p { font-size: 0.78rem; }
+
+    /* Interview UI */
+    .interview-area { max-width: 760px; margin: 0 auto; display: none; }
+    .interview-area.active { display: block; }
+
+    .progress-bar-wrap { display: flex; align-items: center; gap: 1rem; margin-bottom: 2rem; }
+    .progress-bar-track { flex: 1; height: 6px; background: rgba(255,255,255,0.06); border-radius: 99px; overflow: hidden; }
+    .progress-bar-fill { height: 100%; background: var(--gradient-primary); border-radius: 99px; transition: width 0.5s ease; }
+    .progress-label { font-size: 0.8rem; color: var(--text-muted); white-space: nowrap; }
+
+    .question-card { padding: 2rem; margin-bottom: 1.5rem; }
+    .q-label { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent); margin-bottom: 0.75rem; }
+    .q-text { font-size: 1.15rem; font-weight: 600; line-height: 1.5; margin-bottom: 1.25rem; }
+    .q-hint { font-size: 0.82rem; color: var(--text-muted); display: flex; align-items: flex-start; gap: 0.4rem; margin-bottom: 1rem; }
+    .q-hint::before { content: "💡"; flex-shrink: 0; }
+
+    .answer-area {
+      width: 100%; min-height: 120px; padding: 1rem; border-radius: 12px;
+      background: rgba(255,255,255,0.04); border: 1px solid var(--glass-border);
+      color: var(--text-primary); font-size: 0.9rem; font-family: inherit;
+      resize: vertical; outline: none; transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .answer-area:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(108,99,255,0.15); }
+
+    .answer-actions { display: flex; gap: 0.75rem; margin-top: 1rem; flex-wrap: wrap; }
+
+    /* Feedback */
+    .feedback-card { padding: 1.5rem; margin-top: 1rem; display: none; }
+    .feedback-card.show { display: block; animation: pageIn 0.3s ease; }
+    .feedback-score { display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem; }
+    .feedback-score-ring { width: 64px; height: 64px; flex-shrink: 0; }
+    .feedback-item { padding: 0.5rem 0; border-bottom: 1px solid var(--glass-border); font-size: 0.88rem; }
+    .feedback-item:last-child { border: none; }
+    .fb-label { font-weight: 600; margin-bottom: 0.15rem; }
+    .fb-text { color: var(--text-secondary); font-size: 0.82rem; }
+
+    /* Results */
+    .results-panel { max-width: 560px; margin: 0 auto; display: none; text-align: center; }
+    .results-panel.active { display: block; }
+    .final-score { font-size: 4rem; font-weight: 900; margin: 1.5rem 0 0.5rem; }
+    .score-breakdown { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 2rem 0; text-align: left; }
+  </style>
+</head>
+<body>
+<div class="bg-gradient"></div>
+
+<nav class="navbar">
+  <a class="navbar-brand" href="index.html">⚡ AI Career Companion</a>
+  <div class="navbar-links">
+    <a href="dashboard.html" class="nav-link">Dashboard</a>
+    <a href="mentor.html" class="nav-link">AI Mentor</a>
+    <a href="resume-builder.html" class="nav-link">Resume</a>
+    <a href="internships.html" class="nav-link">Internships</a>
+    <a href="mock-interview.html" class="nav-link active">Interview</a>
+    <a href="profile.html" class="nav-link">Profile</a>
+    <button class="btn btn-secondary btn-sm" onclick="logout()">Sign Out</button>
+  </div>
+</nav>
+
+<div class="page interview-page">
+  <div class="container">
+
+    <!-- Setup Panel -->
+    <div class="setup-panel" id="setup-panel">
+      <div class="interview-header reveal">
+        <h1>🎤 AI Mock <span class="gradient-text">Interview</span></h1>
+        <p style="color:var(--text-secondary);margin-top:0.75rem">Practice with an AI interviewer. Get scored on clarity, relevance, and depth. Build confidence before the real thing.</p>
+      </div>
+
+      <div class="card setup-card reveal-scale">
+        <h3 style="margin-bottom:0.25rem">Choose Interview Type</h3>
+        <p style="font-size:0.85rem">Select the role you're preparing for:</p>
+
+        <div class="role-grid" id="role-grid">
+          <div class="card role-option" onclick="selectRole(this, 'sde')" data-role="sde">
+            <div class="role-icon">💻</div>
+            <h4>Software Engineer</h4>
+            <p>Coding, system design, problem-solving</p>
+          </div>
+          <div class="card role-option" onclick="selectRole(this, 'ds')" data-role="ds">
+            <div class="role-icon">📊</div>
+            <h4>Data Scientist</h4>
+            <p>ML, statistics, data analysis</p>
+          </div>
+          <div class="card role-option" onclick="selectRole(this, 'pm')" data-role="pm">
+            <div class="role-icon">🚀</div>
+            <h4>Product Manager</h4>
+            <p>Strategy, metrics, user research</p>
+          </div>
+          <div class="card role-option" onclick="selectRole(this, 'general')" data-role="general">
+            <div class="role-icon">💼</div>
+            <h4>General / HR</h4>
+            <p>Behavioral, situational, teamwork</p>
+          </div>
+        </div>
+
+        <div style="margin-top:1.5rem">
+          <label class="form-label">Difficulty Level</label>
+          <select class="form-select" id="difficulty" style="margin-top:0.3rem">
+            <option value="easy">🟢 Entry Level (Intern)</option>
+            <option value="medium" selected>🟡 Mid Level (Junior)</option>
+            <option value="hard">🔴 Senior Level</option>
+          </select>
+        </div>
+
+        <button class="btn btn-glow btn-full btn-lg" style="margin-top:1.5rem" id="start-btn" onclick="startInterview()" disabled>
+          🎤 Start Interview
+        </button>
+      </div>
+    </div>
+
+    <!-- Interview Area -->
+    <div class="interview-area" id="interview-area">
+      <div class="progress-bar-wrap">
+        <span class="progress-label" id="q-counter">Question 1 / 5</span>
+        <div class="progress-bar-track"><div class="progress-bar-fill" id="progress-fill" style="width:20%"></div></div>
+        <button class="btn btn-secondary btn-sm" onclick="endInterview()">End Early</button>
+      </div>
+
+      <div class="card question-card" id="question-card">
+        <div class="q-label" id="q-label">BEHAVIORAL QUESTION</div>
+        <div class="q-text" id="q-text">Loading question...</div>
+        <div class="q-hint" id="q-hint"></div>
+        <textarea class="answer-area" id="answer-input" placeholder="Type your answer here... Be specific, use examples, and structure your response."></textarea>
+        <div class="answer-actions">
+          <button class="btn btn-primary" onclick="submitAnswer()" id="submit-answer">Submit Answer →</button>
+          <button class="btn btn-secondary" onclick="skipQuestion()">Skip</button>
+        </div>
+      </div>
+
+      <div class="card feedback-card" id="feedback-card">
+        <div class="feedback-score">
+          <div class="match-ring feedback-score-ring" id="fb-ring" style="--score:0;width:64px;height:64px">
+            <div class="match-ring-inner" style="width:50px;height:50px;font-size:0.9rem" id="fb-score-val">—</div>
+          </div>
+          <div>
+            <div style="font-weight:700" id="fb-verdict">Evaluating...</div>
+            <div style="font-size:0.82rem;color:var(--text-secondary)" id="fb-summary"></div>
+          </div>
+        </div>
+        <div id="fb-details"></div>
+        <button class="btn btn-primary btn-full" style="margin-top:1rem" onclick="nextQuestion()" id="next-btn">Next Question →</button>
+      </div>
+    </div>
+
+    <!-- Results Panel -->
+    <div class="results-panel" id="results-panel">
+      <h2>🎤 Interview Complete!</h2>
+      <div class="final-score gradient-text" id="final-score">0</div>
+      <p style="font-size:1.1rem;margin-bottom:0.5rem" id="final-verdict"></p>
+      <p style="color:var(--text-secondary);font-size:0.9rem" id="final-summary"></p>
+
+      <div class="score-breakdown" id="score-breakdown"></div>
+
+      <div style="display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;margin-top:1.5rem">
+        <button class="btn btn-glow btn-lg" onclick="resetInterview()">🔄 Try Again</button>
+        <a href="internships.html" class="btn btn-secondary btn-lg">💼 Browse Internships</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="js/api.js"></script>
+<script src="js/global.js"></script>
+<script src="js/auth.js"></script>
+<script>
+  requireAuth("student");
+
+  let selectedRole = null;
+  let currentQ = 0;
+  let totalQ = 5;
+  let scores = [];
+  let questions = [];
+
+  // Question banks
+  const QUESTION_BANK = {
+    sde: {
+      easy: [
+        { label: "TECHNICAL", q: "Explain the difference between an array and a linked list. When would you use one over the other?", hint: "Think about time complexity for insertion, deletion, and access." },
+        { label: "CODING", q: "How would you reverse a string in your preferred programming language? Walk me through your approach.", hint: "Consider edge cases like empty strings and single characters." },
+        { label: "BEHAVIORAL", q: "Tell me about a coding project you're proud of. What was your role and what did you learn?", hint: "Use the STAR method: Situation, Task, Action, Result." },
+        { label: "PROBLEM SOLVING", q: "You find a bug in production that affects 5% of users. Walk me through how you'd investigate and fix it.", hint: "Talk about logging, reproduction, root cause analysis." },
+        { label: "SYSTEM DESIGN", q: "How would you design a simple URL shortener like bit.ly?", hint: "Think about storage, hash generation, and redirection." },
+      ],
+      medium: [
+        { label: "SYSTEM DESIGN", q: "Design a real-time chat application. What architecture would you use and why?", hint: "Consider WebSockets, message queues, and database choices." },
+        { label: "TECHNICAL", q: "Explain how a hash map works internally. What happens during a collision?", hint: "Discuss bucket arrays, chaining vs open addressing." },
+        { label: "CODING", q: "Given an array of integers, find two numbers that add up to a target sum. What's the optimal approach?", hint: "Think about using a hash set for O(n) time complexity." },
+        { label: "BEHAVIORAL", q: "Describe a time when you had to learn a new technology quickly. How did you approach it?", hint: "Show adaptability and structured learning approach." },
+        { label: "ARCHITECTURE", q: "What's the difference between monolithic and microservice architecture? When would choose each?", hint: "Consider team size, deployment, scaling, and complexity." },
+      ],
+      hard: [
+        { label: "SYSTEM DESIGN", q: "Design a distributed rate limiter that works across multiple servers.", hint: "Consider token bucket algorithm, Redis, and consistency." },
+        { label: "TECHNICAL", q: "Explain the CAP theorem and how it applies to distributed databases.", hint: "Discuss trade-offs between consistency, availability, partition tolerance." },
+        { label: "CODING", q: "How would you implement an LRU cache with O(1) time complexity for both get and put operations?", hint: "Think about combining a hash map with a doubly-linked list." },
+        { label: "LEADERSHIP", q: "You're leading a team that's behind schedule on a critical feature. What do you do?", hint: "Discuss prioritization, communication, and trade-offs." },
+        { label: "ARCHITECTURE", q: "Design a notification system that handles millions of push notifications per minute.", hint: "Consider message queues, fan-out patterns, and delivery guarantees." },
+      ]
+    },
+    ds: {
+      easy: [
+        { label: "STATISTICS", q: "Explain the difference between supervised and unsupervised learning with examples.", hint: "Give concrete examples of each type." },
+        { label: "ML BASICS", q: "What is overfitting? How would you detect and prevent it?", hint: "Discuss cross-validation, regularization, and train/test split." },
+        { label: "TOOLS", q: "Walk me through your typical data analysis workflow using Python.", hint: "Mention pandas, matplotlib, scikit-learn, etc." },
+        { label: "BEHAVIORAL", q: "Tell me about a data project where you found an unexpected insight.", hint: "Focus on the process of discovery and its impact." },
+        { label: "SQL", q: "Explain the difference between LEFT JOIN and INNER JOIN with an example.", hint: "Use a concrete example with two related tables." },
+      ],
+      medium: [
+        { label: "ML", q: "Compare Random Forest and Gradient Boosting. When would you choose one over the other?", hint: "Discuss bias-variance tradeoff, speed, and interpretability." },
+        { label: "DEEP LEARNING", q: "Explain how backpropagation works in neural networks.", hint: "Walk through the chain rule and gradient computation." },
+        { label: "STATISTICS", q: "How would you design an A/B test? What metrics would you track?", hint: "Discuss sample size, statistical significance, and p-values." },
+        { label: "FEATURE ENGINEERING", q: "You have a dataset with 100 features. How do you select the most important ones?", hint: "Mention correlation analysis, feature importance, PCA." },
+        { label: "BEHAVIORAL", q: "Describe a situation where your analysis contradicted stakeholder expectations.", hint: "Show how you communicated findings diplomatically." },
+      ],
+      hard: [
+        { label: "ML SYSTEM", q: "Design an ML pipeline for a recommendation system at scale.", hint: "Consider feature stores, model serving, and A/B testing." },
+        { label: "NLP", q: "Explain the transformer architecture and why it replaced RNNs for most NLP tasks.", hint: "Discuss self-attention, parallelization, and positional encoding." },
+        { label: "STATISTICS", q: "How would you handle class imbalance in a fraud detection system?", hint: "Discuss SMOTE, class weights, anomaly detection approaches." },
+        { label: "LEADERSHIP", q: "How would you build and lead a data science team from scratch?", hint: "Discuss hiring, culture, processes, and tooling." },
+        { label: "SYSTEM", q: "Design a real-time anomaly detection system for streaming data.", hint: "Consider sliding windows, online learning, and alerting." },
+      ]
+    },
+    pm: {
+      easy: [
+        { label: "PRODUCT", q: "How would you improve the Google Maps experience?", hint: "Focus on user pain points and prioritize features." },
+        { label: "METRICS", q: "What metrics would you track for a social media app?", hint: "Think about engagement, retention, and growth metrics." },
+        { label: "BEHAVIORAL", q: "Tell me about a time you had to make a decision with incomplete information.", hint: "Show your decision-making framework." },
+        { label: "STRATEGY", q: "Should LinkedIn add a stories feature? Why or why not?", hint: "Consider user needs, competitive landscape, and business model." },
+        { label: "USER RESEARCH", q: "How would you validate a new feature idea before building it?", hint: "Discuss user interviews, surveys, prototyping." },
+      ],
+      medium: [
+        { label: "PRODUCT", q: "Design a feature to increase user retention for a food delivery app.", hint: "Think about loyalty programs, personalization, and notifications." },
+        { label: "METRICS", q: "Your app's DAU dropped 10% this week. How do you investigate?", hint: "Break down by segment, check for technical issues, external factors." },
+        { label: "STRATEGY", q: "How would you prioritize a backlog of 50 feature requests?", hint: "Discuss frameworks like RICE, impact vs effort, user feedback." },
+        { label: "BEHAVIORAL", q: "Describe a time when you had to push back on a stakeholder's request.", hint: "Show diplomacy while being data-driven." },
+        { label: "PRODUCT", q: "Design a notification system that doesn't annoy users.", hint: "Think about frequency, relevance, and user control." },
+      ],
+      hard: [
+        { label: "STRATEGY", q: "You're the PM for a startup entering a market dominated by a big tech company. What's your strategy?", hint: "Discuss differentiation, niche focus, and go-to-market." },
+        { label: "PRODUCT", q: "Design a credit scoring system for people with no credit history.", hint: "Think about alternative data sources and fairness." },
+        { label: "METRICS", q: "Define the north star metric for an education platform. How would you improve it?", hint: "Consider learning outcomes vs engagement metrics." },
+        { label: "LEADERSHIP", q: "Your engineering team says a feature will take 3 months but business needs it in 6 weeks. What do you do?", hint: "Discuss scoping, MVP, and stakeholder management." },
+        { label: "STRATEGY", q: "Should your company build, buy, or partner for a new AI feature?", hint: "Evaluate cost, speed, control, and strategic fit." },
+      ]
+    },
+    general: {
+      easy: [
+        { label: "BEHAVIORAL", q: "Tell me about yourself. What drives you in your career?", hint: "Keep it structured: past, present, future." },
+        { label: "SITUATIONAL", q: "How do you handle working with someone you disagree with?", hint: "Show empathy, communication, and finding common ground." },
+        { label: "BEHAVIORAL", q: "Describe a challenge you overcame in a team project.", hint: "Use the STAR method with specific details." },
+        { label: "MOTIVATION", q: "Why are you interested in this internship/role?", hint: "Connect your skills and interests to the company's mission." },
+        { label: "BEHAVIORAL", q: "Tell me about a time you failed. What did you learn?", hint: "Show self-awareness and growth mindset." },
+      ],
+      medium: [
+        { label: "BEHAVIORAL", q: "Describe a time when you had to manage multiple deadlines simultaneously.", hint: "Show prioritization and time management skills." },
+        { label: "SITUATIONAL", q: "A teammate isn't pulling their weight on a group project. How do you handle it?", hint: "Show leadership and conflict resolution." },
+        { label: "BEHAVIORAL", q: "Tell me about a time you went above and beyond what was expected.", hint: "Show initiative and impact." },
+        { label: "LEADERSHIP", q: "How do you give constructive feedback to a peer?", hint: "Discuss the sandwich method or SBI model." },
+        { label: "BEHAVIORAL", q: "Describe a project where you had to adapt to changing requirements.", hint: "Show flexibility and communication." },
+      ],
+      hard: [
+        { label: "STRATEGY", q: "If you could start any company, what would it be and why?", hint: "Show market understanding and vision." },
+        { label: "LEADERSHIP", q: "How would you build team culture in a remote-first organization?", hint: "Discuss communication, trust, and rituals." },
+        { label: "BEHAVIORAL", q: "Describe the most impactful project you've worked on. How do you measure its impact?", hint: "Use quantitative and qualitative measures." },
+        { label: "SITUATIONAL", q: "You discover your company's product has a significant ethical concern. What do you do?", hint: "Balance business needs with ethical responsibility." },
+        { label: "BEHAVIORAL", q: "Tell me about a time you convinced others to change their mind about something important.", hint: "Show data-driven persuasion and empathy." },
+      ]
+    }
+  };
+
+  function selectRole(el, role) {
+    document.querySelectorAll(".role-option").forEach(r => r.classList.remove("selected"));
+    el.classList.add("selected");
+    selectedRole = role;
+    document.getElementById("start-btn").disabled = false;
+  }
+
+  function startInterview() {
+    const difficulty = document.getElementById("difficulty").value;
+    questions = [...QUESTION_BANK[selectedRole][difficulty]];
+    // Shuffle
+    for (let i = questions.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [questions[i], questions[j]] = [questions[j], questions[i]];
+    }
+    totalQ = questions.length;
+    currentQ = 0;
+    scores = [];
+
+    document.getElementById("setup-panel").style.display = "none";
+    document.getElementById("interview-area").classList.add("active");
+    loadQuestion();
+  }
+
+  function loadQuestion() {
+    const q = questions[currentQ];
+    document.getElementById("q-counter").textContent = `Question ${currentQ + 1} / ${totalQ}`;
+    document.getElementById("progress-fill").style.width = `${((currentQ + 1) / totalQ) * 100}%`;
+    document.getElementById("q-label").textContent = q.label;
+    document.getElementById("q-text").textContent = q.q;
+    document.getElementById("q-hint").textContent = q.hint;
+    document.getElementById("answer-input").value = "";
+    document.getElementById("feedback-card").classList.remove("show");
+    document.getElementById("question-card").style.display = "block";
+    document.getElementById("answer-input").focus();
+  }
+
+  function submitAnswer() {
+    const answer = document.getElementById("answer-input").value.trim();
+    if (!answer) { showToast("Please write an answer", "error"); return; }
+
+    // Score the answer (local AI simulation)
+    const score = evaluateAnswer(answer, questions[currentQ]);
+    scores.push(score);
+
+    // Show feedback
+    const fbCard = document.getElementById("feedback-card");
+    document.getElementById("fb-ring").style.setProperty("--score", score.total);
+    document.getElementById("fb-score-val").textContent = score.total + "%";
+    
+    const verdict = score.total >= 80 ? "🔥 Excellent!" : score.total >= 60 ? "✅ Good" : score.total >= 40 ? "📈 Fair" : "⚠️ Needs work";
+    document.getElementById("fb-verdict").textContent = verdict;
+    document.getElementById("fb-summary").textContent = score.summary;
+
+    document.getElementById("fb-details").innerHTML = `
+      <div class="feedback-item"><div class="fb-label">📝 Relevance</div><div class="fb-text">${score.relevanceFB}</div></div>
+      <div class="feedback-item"><div class="fb-label">🎯 Depth</div><div class="fb-text">${score.depthFB}</div></div>
+      <div class="feedback-item"><div class="fb-label">✨ Clarity</div><div class="fb-text">${score.clarityFB}</div></div>
+    `;
+
+    const isLast = currentQ >= totalQ - 1;
+    document.getElementById("next-btn").textContent = isLast ? "See Results →" : "Next Question →";
+    document.getElementById("next-btn").onclick = isLast ? showResults : nextQuestion;
+
+    fbCard.classList.add("show");
+  }
+
+  function evaluateAnswer(answer, question) {
+    const words = answer.split(/\s+/).length;
+    const sentences = answer.split(/[.!?]+/).filter(s => s.trim()).length;
+    const hasExamples = /example|for instance|such as|like when|i built|i worked|i created/i.test(answer);
+    const hasStructure = /first|second|third|additionally|moreover|in conclusion|to summarize/i.test(answer);
+    const hasMetrics = /\d+%|increased|decreased|improved|reduced|saved|generated/i.test(answer);
+
+    let relevance = Math.min(100, 40 + (words > 20 ? 20 : 0) + (words > 50 ? 15 : 0) + (sentences > 2 ? 15 : 0) + (Math.random() * 10));
+    let depth = Math.min(100, 30 + (hasExamples ? 25 : 0) + (hasMetrics ? 20 : 0) + (words > 80 ? 15 : 0) + (Math.random() * 10));
+    let clarity = Math.min(100, 35 + (hasStructure ? 25 : 0) + (sentences > 1 ? 15 : 0) + (words < 200 ? 15 : 0) + (Math.random() * 10));
+
+    const total = Math.round((relevance * 0.4 + depth * 0.35 + clarity * 0.25));
+
+    return {
+      total,
+      relevance: Math.round(relevance),
+      depth: Math.round(depth),
+      clarity: Math.round(clarity),
+      summary: total >= 70 ? "Strong answer with good specifics." : total >= 50 ? "Decent answer. Add more examples and structure." : "Try to be more specific and use the STAR method.",
+      relevanceFB: relevance >= 70 ? "Your answer addresses the question well." : "Try to more directly address what's being asked.",
+      depthFB: depth >= 70 ? "Good depth with specific examples." : "Add concrete examples and quantifiable results.",
+      clarityFB: clarity >= 70 ? "Well-structured and easy to follow." : "Try using transitional phrases and a clear structure.",
+    };
+  }
+
+  function skipQuestion() {
+    scores.push({ total: 0, relevance: 0, depth: 0, clarity: 0, summary: "Skipped" });
+    nextQuestion();
+  }
+
+  function nextQuestion() {
+    currentQ++;
+    if (currentQ >= totalQ) {
+      showResults();
+      return;
+    }
+    loadQuestion();
+  }
+
+  function showResults() {
+    document.getElementById("interview-area").classList.remove("active");
+    document.getElementById("results-panel").classList.add("active");
+
+    const avg = Math.round(scores.reduce((sum, s) => sum + s.total, 0) / scores.length);
+    const el = document.getElementById("final-score");
+    animateCounterWithSuffix(el, avg, "%");
+
+    const verdict = avg >= 80 ? "Outstanding Performance! 🏆" : avg >= 60 ? "Good Job! Keep Practicing 💪" : avg >= 40 ? "Room for Improvement 📈" : "Keep Practicing! You'll Get There 🎯";
+    document.getElementById("final-verdict").textContent = verdict;
+    document.getElementById("final-summary").textContent = `You answered ${scores.filter(s => s.total > 0).length} of ${totalQ} questions. ${avg >= 60 ? "You're showing strong interview skills!" : "Focus on adding specific examples and structuring your answers with the STAR method."}`;
+
+    const avgRelevance = Math.round(scores.reduce((s, x) => s + x.relevance, 0) / scores.length);
+    const avgDepth = Math.round(scores.reduce((s, x) => s + x.depth, 0) / scores.length);
+    const avgClarity = Math.round(scores.reduce((s, x) => s + x.clarity, 0) / scores.length);
+
+    document.getElementById("score-breakdown").innerHTML = `
+      <div class="card" style="padding:1.25rem">
+        <div style="font-size:0.72rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:0.5rem">📝 Relevance</div>
+        <div style="font-size:1.5rem;font-weight:800" class="gradient-text">${avgRelevance}%</div>
+        <div class="mock-bar" style="margin-top:0.5rem"><div class="mock-bar-fill" style="width:${avgRelevance}%;background:var(--gradient-primary)"></div></div>
+      </div>
+      <div class="card" style="padding:1.25rem">
+        <div style="font-size:0.72rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:0.5rem">🎯 Depth</div>
+        <div style="font-size:1.5rem;font-weight:800" class="gradient-text">${avgDepth}%</div>
+        <div class="mock-bar" style="margin-top:0.5rem"><div class="mock-bar-fill" style="width:${avgDepth}%;background:var(--gradient-warm)"></div></div>
+      </div>
+      <div class="card" style="padding:1.25rem">
+        <div style="font-size:0.72rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:0.5rem">✨ Clarity</div>
+        <div style="font-size:1.5rem;font-weight:800" class="gradient-text">${avgClarity}%</div>
+        <div class="mock-bar" style="margin-top:0.5rem"><div class="mock-bar-fill" style="width:${avgClarity}%;background:var(--gradient-cool)"></div></div>
+      </div>
+      <div class="card" style="padding:1.25rem">
+        <div style="font-size:0.72rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:0.5rem">🏆 Overall</div>
+        <div style="font-size:1.5rem;font-weight:800" class="gradient-text">${avg}%</div>
+        <div class="mock-bar" style="margin-top:0.5rem"><div class="mock-bar-fill" style="width:${avg}%;background:linear-gradient(90deg,#6c63ff,#00d4aa)"></div></div>
+      </div>
+    `;
+
+    addNotification("🎤", "Interview Complete!", `You scored ${avg}% on your mock interview`);
+  }
+
+  function endInterview() {
+    if (confirm("End the interview early? Your current progress will be scored.")) {
+      showResults();
+    }
+  }
+
+  function resetInterview() {
+    document.getElementById("results-panel").classList.remove("active");
+    document.getElementById("interview-area").classList.remove("active");
+    document.getElementById("setup-panel").style.display = "";
+    currentQ = 0;
+    scores = [];
+    document.querySelectorAll(".role-option").forEach(r => r.classList.remove("selected"));
+    selectedRole = null;
+    document.getElementById("start-btn").disabled = true;
+  }
+</script>
+</body>
+</html>

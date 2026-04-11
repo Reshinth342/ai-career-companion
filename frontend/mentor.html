@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Career Mentor — AI Career Companion</title>
+  <meta name="description" content="Your personal AI Career Mentor — get structured, actionable career guidance, resume improvement, skill recommendations, and roadmaps.">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    /* ── Mentor Page Layout ─────────────────────────────────────────────────── */
+    .mentor-page { display: flex; flex-direction: column; height: calc(100vh - 70px); padding-top: 70px; }
+    .mentor-container { flex: 1; display: flex; flex-direction: column; max-width: 920px; width: 100%; margin: 0 auto; padding: 1rem 1.5rem; overflow: hidden; }
+
+    /* ── Mentor Header ─────────────────────────────────────────────────────── */
+    .mentor-header { padding: 0.75rem 0; display: flex; align-items: center; gap: 0.85rem; }
+    .mentor-avatar {
+      width: 50px; height: 50px; border-radius: 50%;
+      background: linear-gradient(135deg, #6c63ff, #00d4aa);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.5rem; flex-shrink: 0;
+      box-shadow: 0 0 20px rgba(108,99,255,0.3);
+      animation: avatarPulse 3s ease-in-out infinite alternate;
+    }
+    @keyframes avatarPulse {
+      0% { box-shadow: 0 0 20px rgba(108,99,255,0.3); }
+      100% { box-shadow: 0 0 30px rgba(0,212,170,0.4); }
+    }
+    .mentor-header-info h2 { font-size: 1.2rem; margin: 0; }
+    .mentor-header-info p { font-size: 0.78rem; color: var(--text-muted); margin: 0; }
+    .mentor-status { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.7rem; color: var(--success); margin-top: 2px; }
+    .mentor-status::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--success); animation: blink 1.5s infinite; }
+    @keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+    /* ── Capability Cards ──────────────────────────────────────────────────── */
+    .capability-row { display: flex; gap: 0.5rem; padding: 0.5rem 0; overflow-x: auto; scrollbar-width: none; flex-shrink: 0; }
+    .capability-row::-webkit-scrollbar { display: none; }
+    .cap-card {
+      display: flex; align-items: center; gap: 0.5rem;
+      padding: 0.5rem 0.85rem; border-radius: 12px;
+      background: var(--glass); border: 1px solid var(--glass-border);
+      font-size: 0.78rem; font-weight: 600; cursor: pointer;
+      transition: var(--transition); white-space: nowrap; flex-shrink: 0;
+      color: var(--text-secondary);
+    }
+    .cap-card:hover { background: rgba(108,99,255,0.1); border-color: rgba(108,99,255,0.3); color: var(--text-primary); transform: translateY(-1px); }
+    .cap-card.active { background: rgba(108,99,255,0.15); border-color: var(--accent); color: var(--accent); }
+    .cap-icon { font-size: 1rem; }
+
+    /* ── Chat Messages ─────────────────────────────────────────────────────── */
+    .mentor-messages { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 1rem; padding: 0.75rem 0; scroll-behavior: smooth; }
+    .mentor-messages::-webkit-scrollbar { width: 4px; }
+    .mentor-messages::-webkit-scrollbar-thumb { background: var(--glass-border); border-radius: 99px; }
+
+    .m-msg { display: flex; gap: 0.6rem; max-width: 85%; animation: msgSlide 0.35s ease; }
+    .m-msg.user { align-self: flex-end; flex-direction: row-reverse; }
+    @keyframes msgSlide { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+
+    .m-msg-avatar { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.85rem; flex-shrink: 0; }
+    .m-msg.bot .m-msg-avatar { background: linear-gradient(135deg, #6c63ff, #00d4aa); }
+    .m-msg.user .m-msg-avatar { background: linear-gradient(135deg, #ff6584, #ff4566); }
+
+    .m-msg-bubble { border-radius: 16px; font-size: 0.88rem; line-height: 1.6; overflow: hidden; }
+    .m-msg.bot .m-msg-bubble { background: var(--glass); border: 1px solid var(--glass-border); border-bottom-left-radius: 4px; }
+    .m-msg.user .m-msg-bubble { background: linear-gradient(135deg, var(--accent), #857dff); color: #fff; padding: 0.85rem 1.1rem; border-bottom-right-radius: 4px; }
+
+    /* ── Structured Response Blocks ─────────────────────────────────────────── */
+    .mentor-structured { padding: 0; }
+
+    .mentor-insight {
+      padding: 0.85rem 1.1rem; border-bottom: 1px solid rgba(255,255,255,0.06);
+      background: rgba(108,99,255,0.05);
+    }
+    .mentor-insight-label { font-size: 0.65rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent); margin-bottom: 0.35rem; display: flex; align-items: center; gap: 0.35rem; }
+    .mentor-insight p { margin: 0; font-size: 0.88rem; color: var(--text-primary); }
+
+    .mentor-steps { padding: 0.85rem 1.1rem; }
+    .mentor-steps-label { font-size: 0.65rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent-2); margin-bottom: 0.6rem; display: flex; align-items: center; gap: 0.35rem; }
+    .mentor-step {
+      display: flex; gap: 0.65rem; margin-bottom: 0.65rem;
+      padding: 0.6rem 0.75rem; border-radius: 10px;
+      background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.04);
+      transition: background 0.2s;
+    }
+    .mentor-step:hover { background: rgba(255,255,255,0.04); }
+    .mentor-step:last-child { margin-bottom: 0; }
+    .step-num {
+      width: 24px; height: 24px; border-radius: 50%; flex-shrink: 0;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.7rem; font-weight: 700; color: #fff; margin-top: 2px;
+    }
+    .step-content { flex: 1; }
+    .step-action { font-weight: 600; font-size: 0.85rem; color: var(--text-primary); margin-bottom: 0.15rem; }
+    .step-detail { font-size: 0.82rem; color: var(--text-secondary); line-height: 1.5; }
+
+    .mentor-bonus {
+      padding: 0.7rem 1.1rem; border-top: 1px solid rgba(255,255,255,0.06);
+      background: rgba(0,212,170,0.04);
+      font-size: 0.82rem; color: var(--text-secondary);
+      display: flex; align-items: flex-start; gap: 0.4rem;
+    }
+    .mentor-bonus-icon { flex-shrink: 0; font-size: 0.9rem; }
+
+    /* ── Typing Indicator ──────────────────────────────────────────────────── */
+    .m-typing { display: none; align-self: flex-start; padding: 0.6rem 1rem; background: var(--glass); border: 1px solid var(--glass-border); border-radius: 16px; font-size: 0.82rem; color: var(--text-muted); }
+    .m-typing.show { display: flex; align-items: center; gap: 0.4rem; }
+    .m-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); animation: dotAnim 1.2s infinite; }
+    .m-dot:nth-child(2) { animation-delay: 0.2s; }
+    .m-dot:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes dotAnim { 0%,100% { opacity:0.3; } 50% { opacity:1; } }
+
+    /* ── Suggestions ───────────────────────────────────────────────────────── */
+    .m-suggestions { display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0.6rem 0; flex-shrink: 0; }
+    .m-chip {
+      background: rgba(108,99,255,0.1); border: 1px solid rgba(108,99,255,0.25);
+      color: var(--accent); padding: 0.4rem 0.85rem; border-radius: 99px;
+      font-size: 0.78rem; font-weight: 600; cursor: pointer; transition: var(--transition);
+    }
+    .m-chip:hover { background: rgba(108,99,255,0.2); transform: translateY(-1px); }
+
+    /* ── Input Row ─────────────────────────────────────────────────────────── */
+    .m-input-row { display: flex; gap: 0.5rem; padding: 0.75rem 0 0.25rem; border-top: 1px solid var(--glass-border); flex-shrink: 0; }
+    .m-input {
+      flex: 1; background: var(--glass); border: 1px solid var(--glass-border);
+      border-radius: 12px; padding: 0.8rem 1rem;
+      color: var(--text-primary); font-size: 0.9rem; outline: none;
+      transition: var(--transition); font-family: inherit;
+    }
+    .m-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(108,99,255,0.15); }
+    .m-send {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      border: none; color: #fff; width: 48px; height: 48px;
+      border-radius: 12px; font-size: 1.2rem; cursor: pointer;
+      transition: var(--transition); display: flex; align-items: center;
+      justify-content: center; flex-shrink: 0;
+    }
+    .m-send:hover { transform: translateY(-1px); box-shadow: 0 4px 15px rgba(108,99,255,0.3); }
+    .m-send:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* ── Responsive ────────────────────────────────────────────────────────── */
+    @media (max-width: 600px) {
+      .mentor-container { padding: 0.5rem 0.75rem; }
+      .m-msg { max-width: 95%; }
+      .capability-row { gap: 0.35rem; }
+      .cap-card { padding: 0.4rem 0.65rem; font-size: 0.72rem; }
+    }
+  </style>
+</head>
+<body>
+<div class="bg-gradient"></div>
+
+<!-- Navbar -->
+<nav class="navbar">
+  <a class="navbar-brand" href="index.html">⚡ AI Career Companion</a>
+  <div class="navbar-links">
+    <a href="dashboard.html" class="nav-link">Dashboard</a>
+    <a href="mentor.html" class="nav-link active">AI Mentor</a>
+    <a href="chatbot.html" class="nav-link">Chatbot</a>
+    <a href="resume-builder.html" class="nav-link">Resume</a>
+    <a href="roadmap.html" class="nav-link">Roadmap</a>
+    <a href="internships.html" class="nav-link">Browse</a>
+    <a href="profile.html" class="nav-link">Profile</a>
+    <button class="btn btn-secondary btn-sm" onclick="logout()">Sign Out</button>
+  </div>
+</nav>
+
+<div class="mentor-page">
+  <div class="mentor-container">
+    <!-- Header -->
+    <div class="mentor-header">
+      <div class="mentor-avatar">🧠</div>
+      <div class="mentor-header-info">
+        <h2>AI Career Mentor</h2>
+        <p>Your personal mentor, coach & strategist</p>
+        <div class="mentor-status">Online — ready to guide</div>
+      </div>
+    </div>
+
+    <!-- Capability Cards -->
+    <div class="capability-row" id="cap-row">
+      <button class="cap-card" data-cat="career" onclick="askCategory('career')"><span class="cap-icon">🎯</span> Career Guidance</button>
+      <button class="cap-card" data-cat="resume" onclick="askCategory('resume')"><span class="cap-icon">📄</span> Resume</button>
+      <button class="cap-card" data-cat="skill" onclick="askCategory('skill')"><span class="cap-icon">🛠️</span> Skills</button>
+      <button class="cap-card" data-cat="course" onclick="askCategory('course')"><span class="cap-icon">📚</span> Courses</button>
+      <button class="cap-card" data-cat="internship" onclick="askCategory('internship')"><span class="cap-icon">💼</span> Internships</button>
+      <button class="cap-card" data-cat="roadmap" onclick="askCategory('roadmap')"><span class="cap-icon">🗺️</span> Roadmap</button>
+      <button class="cap-card" data-cat="motivation" onclick="askCategory('motivation')"><span class="cap-icon">💪</span> Motivation</button>
+    </div>
+
+    <!-- Messages Area -->
+    <div class="mentor-messages" id="mentor-messages"></div>
+
+    <!-- Typing Indicator -->
+    <div class="m-typing" id="m-typing">
+      <span class="m-dot"></span><span class="m-dot"></span><span class="m-dot"></span>
+      Mentor is thinking…
+    </div>
+
+    <!-- Suggestions -->
+    <div class="m-suggestions" id="m-suggestions"></div>
+
+    <!-- Input -->
+    <div class="m-input-row">
+      <input class="m-input" id="m-input" placeholder="Ask your mentor anything — career, skills, resume…" onkeydown="if(event.key==='Enter')sendMentorMsg()">
+      <button class="m-send" id="m-send" onclick="sendMentorMsg()">➤</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/api.js"></script>
+<script src="js/global.js"></script>
+<script src="js/auth.js"></script>
+<script>
+  requireAuth("student");
+
+  const messagesEl = document.getElementById("mentor-messages");
+  const inputEl = document.getElementById("m-input");
+  const sendBtn = document.getElementById("m-send");
+  const typingEl = document.getElementById("m-typing");
+  const suggestEl = document.getElementById("m-suggestions");
+  let activeCategory = null;
+
+  // ── Category quick-access ──────────────────────────────────────────────────
+  const CATEGORY_PROMPTS = {
+    career: "I need career guidance. What career paths suit me best?",
+    resume: "Help me improve my resume. What should I change?",
+    skill: "What skills am I missing? What should I learn next?",
+    course: "Recommend the best courses for my career goals.",
+    internship: "Help me find and apply for internships.",
+    roadmap: "What should I do next? Give me a step-by-step plan.",
+    motivation: "I'm feeling stuck and overwhelmed. Help me stay motivated.",
+  };
+
+  function askCategory(cat) {
+    activeCategory = cat;
+    // Highlight active card
+    document.querySelectorAll(".cap-card").forEach(c => c.classList.remove("active"));
+    document.querySelector(`[data-cat="${cat}"]`)?.classList.add("active");
+    inputEl.value = CATEGORY_PROMPTS[cat] || "";
+    inputEl.focus();
+    sendMentorMsg();
+  }
+
+  // ── Load history ───────────────────────────────────────────────────────────
+  async function loadHistory() {
+    try {
+      const data = await apiFetch("/api/mentor/history");
+      if (data.messages && data.messages.length > 0) {
+        data.messages.forEach(m => {
+          if (m.role === "user") {
+            appendUserMsg(m.content, false);
+          } else {
+            appendPlainBotMsg(m.content, false);
+          }
+        });
+        scrollBottom();
+      } else {
+        showWelcome();
+      }
+    } catch (_) {
+      showWelcome();
+    }
+  }
+
+  function showWelcome() {
+    const welcomeData = {
+      insight: "Welcome! I'm your **AI Career Mentor** — part mentor, part coach, part strategist. I use your profile data to give you personalised, actionable advice.",
+      steps: [
+        { step_number: 1, action: "Click a category above", detail: "Try Career Guidance, Resume, or Skills to get started instantly" },
+        { step_number: 2, action: "Ask any career question", detail: "Type freely — I'll detect what you need and respond with structured guidance" },
+        { step_number: 3, action: "Follow the action steps", detail: "Every response includes clear next steps — not just theory!" },
+      ],
+      bonus_tip: "Complete your profile for the most personalised advice!",
+      category: "career",
+      suggestions: ["What career suits me?", "Help with my resume", "What skills to learn?", "Give me a roadmap"],
+    };
+    appendStructuredMsg(welcomeData, false);
+    showSuggestions(welcomeData.suggestions);
+  }
+
+  // ── Render messages ────────────────────────────────────────────────────────
+  function appendUserMsg(text, animate = true) {
+    const div = document.createElement("div");
+    div.className = "m-msg user";
+    div.innerHTML = `<div class="m-msg-avatar">👤</div><div class="m-msg-bubble">${escapeHtml(text)}</div>`;
+    if (!animate) div.style.animation = "none";
+    messagesEl.appendChild(div);
+    scrollBottom();
+  }
+
+  function appendStructuredMsg(data, animate = true) {
+    const div = document.createElement("div");
+    div.className = "m-msg bot";
+    if (!animate) div.style.animation = "none";
+
+    const insightHtml = formatBold(data.insight);
+    let stepsHtml = "";
+    if (data.steps && data.steps.length > 0) {
+      stepsHtml = data.steps.map(s =>
+        `<div class="mentor-step">
+          <div class="step-num">${s.step_number}</div>
+          <div class="step-content">
+            <div class="step-action">${formatBold(s.action)}</div>
+            <div class="step-detail">${formatBold(s.detail)}</div>
+          </div>
+        </div>`
+      ).join("");
+    }
+
+    div.innerHTML = `
+      <div class="m-msg-avatar">🧠</div>
+      <div class="m-msg-bubble mentor-structured">
+        <div class="mentor-insight">
+          <div class="mentor-insight-label">💡 Insight</div>
+          <p>${insightHtml}</p>
+        </div>
+        <div class="mentor-steps">
+          <div class="mentor-steps-label">📋 What you should do</div>
+          ${stepsHtml}
+        </div>
+        <div class="mentor-bonus">
+          <span class="mentor-bonus-icon">⭐</span>
+          <span>${formatBold(data.bonus_tip)}</span>
+        </div>
+      </div>`;
+    messagesEl.appendChild(div);
+    scrollBottom();
+  }
+
+  function appendPlainBotMsg(text, animate = true) {
+    const div = document.createElement("div");
+    div.className = "m-msg bot";
+    if (!animate) div.style.animation = "none";
+    const html = formatBold(text).replace(/\n/g, "<br>");
+    div.innerHTML = `<div class="m-msg-avatar">🧠</div><div class="m-msg-bubble" style="padding:0.85rem 1.1rem">${html}</div>`;
+    messagesEl.appendChild(div);
+    scrollBottom();
+  }
+
+  // ── Helpers ────────────────────────────────────────────────────────────────
+  function scrollBottom() { messagesEl.scrollTop = messagesEl.scrollHeight; }
+
+  function formatBold(str) {
+    return (str || "").replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
+  }
+
+  function escapeHtml(str) {
+    const div = document.createElement("div");
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  function showSuggestions(items) {
+    suggestEl.innerHTML = (items || []).map(s =>
+      `<button class="m-chip" onclick="useSuggestion('${s.replace(/'/g, "\\'")}')">${s}</button>`
+    ).join("");
+  }
+
+  function useSuggestion(text) {
+    inputEl.value = text;
+    sendMentorMsg();
+  }
+
+  // ── Send message ───────────────────────────────────────────────────────────
+  async function sendMentorMsg() {
+    const msg = inputEl.value.trim();
+    if (!msg) return;
+    inputEl.value = "";
+    suggestEl.innerHTML = "";
+
+    appendUserMsg(msg);
+    sendBtn.disabled = true;
+    typingEl.classList.add("show");
+
+    try {
+      const body = { message: msg };
+      if (activeCategory) {
+        body.category = activeCategory;
+        activeCategory = null; // reset after use
+      }
+      const data = await apiFetch("/api/mentor/ask", {
+        method: "POST",
+        body: JSON.stringify(body),
+      });
+      typingEl.classList.remove("show");
+      appendStructuredMsg(data);
+      if (data.suggestions && data.suggestions.length > 0) {
+        showSuggestions(data.suggestions);
+      }
+      // Highlight matched category
+      document.querySelectorAll(".cap-card").forEach(c => c.classList.remove("active"));
+      if (data.category) {
+        document.querySelector(`[data-cat="${data.category}"]`)?.classList.add("active");
+      }
+    } catch (e) {
+      typingEl.classList.remove("show");
+      appendPlainBotMsg("Sorry, something went wrong. Please try again.");
+    }
+    sendBtn.disabled = false;
+    inputEl.focus();
+  }
+
+  loadHistory();
+</script>
+</body>
+</html>

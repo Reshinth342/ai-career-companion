@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Resume Builder — AI Career Companion</title>
+  <meta name="description" content="Split-screen AI resume builder with live preview. Manual form or LaTeX mode — generate professional, ATS-optimized resumes.">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    /* ── Page Layout ────────────────────────────────────────────────── */
+    .builder-page { padding: 4.5rem 0 0; height: 100vh; display: flex; flex-direction: column; }
+
+    /* ── Toolbar ────────────────────────────────────────────────────── */
+    .builder-toolbar {
+      display: flex; align-items: center; gap: 0.75rem;
+      padding: 0.55rem 1.25rem;
+      background: rgba(15,15,30,0.95);
+      border-bottom: 1px solid var(--glass-border);
+      flex-shrink: 0; flex-wrap: wrap;
+    }
+    .builder-toolbar h2 { font-size: 1rem; font-weight: 700; margin: 0; white-space: nowrap; }
+
+    /* Mode toggle */
+    .mode-toggle {
+      display: flex; background: rgba(255,255,255,0.04);
+      border-radius: 8px; padding: 3px; border: 1px solid var(--glass-border);
+    }
+    .mode-btn {
+      padding: 0.35rem 0.9rem; border-radius: 6px; font-size: 0.8rem;
+      font-weight: 600; cursor: pointer; border: none; background: none;
+      color: var(--text-muted); transition: var(--transition); white-space: nowrap;
+    }
+    .mode-btn.active { background: var(--accent); color: #fff; }
+    .mode-btn:hover:not(.active) { color: var(--text-primary); }
+
+    /* Toolbar buttons */
+    .tb { padding: 0.35rem 0.75rem; border-radius: 8px; font-size: 0.8rem; font-weight: 600; cursor: pointer; border: 1px solid transparent; transition: var(--transition); display: flex; align-items: center; gap: 0.3rem; white-space: nowrap; }
+    .tb-ai { background: linear-gradient(135deg, #8b5cf6, #6366f1); color: #fff; }
+    .tb-ai:hover { box-shadow: 0 4px 12px rgba(139,92,246,0.3); transform: translateY(-1px); }
+    .tb-score { background: rgba(34,197,94,0.12); border-color: rgba(34,197,94,0.25); color: #22c55e; }
+    .tb-score:hover { background: rgba(34,197,94,0.2); }
+    .tb-export { background: rgba(245,158,11,0.12); border-color: rgba(245,158,11,0.25); color: #f59e0b; }
+    .tb-export:hover { background: rgba(245,158,11,0.2); }
+    .tb-secondary { background: rgba(108,99,255,0.1); border-color: rgba(108,99,255,0.2); color: var(--accent); }
+    .tb-secondary:hover { background: rgba(108,99,255,0.18); }
+    .tb-input { background: rgba(255,255,255,0.05); border: 1px solid var(--glass-border); border-radius: 8px; padding: 0.35rem 0.7rem; color: var(--text-primary); font-size: 0.8rem; font-family: inherit; width: 170px; }
+
+    /* ── Split Layout ───────────────────────────────────────────────── */
+    .builder-split { display: grid; grid-template-columns: 1fr 1fr; flex: 1; overflow: hidden; }
+    @media(max-width:900px) { .builder-split { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; } }
+
+    /* Left Pane */
+    .left-pane { display: flex; flex-direction: column; border-right: 1px solid var(--glass-border); overflow: hidden; }
+    .pane-header {
+      padding: 0.4rem 1rem; background: rgba(0,0,0,0.3);
+      border-bottom: 1px solid var(--glass-border);
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 0.78rem; color: var(--text-muted); flex-shrink: 0;
+    }
+    .pane-header .file-name { font-weight: 600; color: var(--accent-2); }
+    .pane-body { flex: 1; overflow-y: auto; }
+
+    /* Form styles */
+    .resume-form { padding: 1.25rem; display: flex; flex-direction: column; gap: 1.25rem; }
+    .form-section { background: rgba(255,255,255,0.02); border: 1px solid var(--glass-border); border-radius: 12px; padding: 1rem 1.25rem; }
+    .form-section-title { font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--accent); margin-bottom: 0.75rem; display: flex; align-items: center; gap: 0.4rem; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+    @media(max-width:600px) { .form-row { grid-template-columns: 1fr; } }
+    .fl { font-size: 0.78rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 0.25rem; display: block; }
+    .fi {
+      width: 100%; padding: 0.5rem 0.65rem; border-radius: 8px;
+      border: 1px solid var(--glass-border); background: rgba(255,255,255,0.04);
+      color: var(--text-primary); font-size: 0.85rem; font-family: inherit;
+      transition: var(--transition); outline: none;
+    }
+    .fi:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(108,99,255,0.15); }
+    .fi-area { min-height: 80px; resize: vertical; }
+    .fg { margin-bottom: 0.6rem; }
+
+    /* LaTeX editor */
+    .latex-editor {
+      flex: 1; width: 100%; border: none;
+      background: #0d1117; color: #c9d1d9;
+      font-family: 'Consolas', 'Courier New', monospace;
+      font-size: 0.82rem; line-height: 1.6;
+      padding: 1rem; resize: none; outline: none; tab-size: 2;
+    }
+
+    /* Right Pane — Preview */
+    .right-pane { display: flex; flex-direction: column; overflow: hidden; background: #525659; }
+    .preview-frame { flex: 1; width: 100%; border: none; background: #fff; }
+    .preview-placeholder {
+      flex: 1; display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      color: #999; text-align: center; padding: 2rem;
+    }
+    .preview-placeholder .icon { font-size: 4rem; margin-bottom: 1rem; opacity: 0.5; }
+
+    /* Score Panel */
+    .score-panel {
+      display: none; position: fixed; top: 50%; right: 20px; transform: translateY(-50%);
+      background: var(--glass); border: 1px solid var(--glass-border);
+      backdrop-filter: blur(20px); border-radius: 16px;
+      padding: 1.25rem; width: 220px; z-index: 100;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+    }
+    .score-panel.open { display: block; }
+    .score-row { display: flex; justify-content: space-between; align-items: center; font-size: 0.82rem; padding: 0.4rem 0; border-bottom: 1px solid var(--glass-border); }
+    .score-row:last-child { border: none; }
+    .score-val { font-weight: 700; }
+    .score-bar { height: 4px; background: rgba(255,255,255,0.1); border-radius: 4px; margin-top: 0.3rem; }
+    .score-fill { height: 100%; border-radius: 4px; transition: width 0.8s ease; }
+
+    /* ── STAR Wizard ── */
+    .star-modal { max-width: 600px; }
+    .star-grid { display: flex; flex-direction: column; gap: 1rem; margin-top: 1rem; }
+    .star-field { background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); border-radius: 8px; padding: 0.75rem; }
+    .star-label { font-size: 0.75rem; font-weight: 700; color: var(--accent); text-transform: uppercase; margin-bottom: 0.4rem; display: block; }
+    .star-input { width: 100%; background: none; border: none; color: var(--text-primary); font-size: 0.9rem; outline: none; font-family: inherit; resize: none; min-height: 60px; }
+  </style>
+</head>
+<body>
+<div class="bg-gradient"></div>
+
+<nav class="navbar">
+  <a class="navbar-brand" href="index.html">⚡ AI Career Companion</a>
+  <div class="navbar-links">
+    <a href="dashboard.html" class="nav-link">Dashboard</a>
+    <a href="resume-builder.html" class="nav-link active">Resume</a>
+    <a href="latex-studio.html" class="nav-link">LaTeX Studio</a>
+    <a href="chatbot.html" class="nav-link">Chatbot</a>
+    <a href="roadmap.html" class="nav-link">Roadmap</a>
+    <a href="profile.html" class="nav-link">Profile</a>
+    <button class="btn btn-secondary btn-sm" onclick="logout()">Sign Out</button>
+  </div>
+</nav>
+
+<div class="builder-page">
+  <!-- ── Toolbar ──────────────────────────────────────────────── -->
+  <div class="builder-toolbar">
+    <h2>📄 Resume Builder</h2>
+    <div class="mode-toggle">
+      <button class="mode-btn active" id="mode-manual" onclick="setMode('manual')">✏️ Manual</button>
+      <button class="mode-btn" id="mode-latex" onclick="setMode('latex')">⌨️ LaTeX</button>
+    </div>
+    <div style="flex:1"></div>
+    <input class="tb-input" id="target-role" placeholder="🎯 Target role (e.g. Frontend Intern)" oninput="schedulePreview()">
+    <button class="tb tb-ai" onclick="openStarWizard()">✨ STAR Wizard</button>
+    <button class="tb tb-score" onclick="toggleScore()">📊 Score</button>
+    <button class="tb tb-export" onclick="exportResume()">⬇ Export</button>
+    <button class="tb tb-secondary" id="get-latex-btn" onclick="generateLatex()">📋 Get LaTeX</button>
+  </div>
+
+  <!-- ── Split Screen ─────────────────────────────────────────── -->
+  <div class="builder-split">
+
+    <!-- LEFT: Form / LaTeX Editor -->
+    <div class="left-pane">
+      <div class="pane-header">
+        <span class="file-name" id="left-label">✏️ Manual Mode</span>
+        <span id="left-status">Fill the form — preview updates live</span>
+      </div>
+      <div class="pane-body" id="pane-manual">
+        <div class="resume-form">
+
+          <!-- Personal Info -->
+          <div class="form-section">
+            <div class="form-section-title">👤 Personal Info</div>
+            <div class="form-row">
+              <div class="fg"><label class="fl">Full Name</label><input class="fi" id="f-name" oninput="schedulePreview()"></div>
+              <div class="fg"><label class="fl">Email</label><input class="fi" id="f-email" type="email" oninput="schedulePreview()"></div>
+            </div>
+          </div>
+
+          <!-- Education -->
+          <div class="form-section">
+            <div class="form-section-title">🎓 Education</div>
+            <div class="form-row">
+              <div class="fg"><label class="fl">Degree</label><input class="fi" id="f-degree" oninput="schedulePreview()"></div>
+              <div class="fg"><label class="fl">University</label><input class="fi" id="f-university" oninput="schedulePreview()"></div>
+            </div>
+            <div class="fg"><label class="fl">CGPA</label><input class="fi" id="f-cgpa" type="number" step="0.01" min="0" max="10" oninput="schedulePreview()"></div>
+          </div>
+
+          <!-- Skills -->
+          <div class="form-section">
+            <div class="form-section-title">💻 Skills</div>
+            <div class="fg"><label class="fl">Skills (comma-separated)</label><input class="fi" id="f-skills" placeholder="Python, React, SQL..." oninput="schedulePreview()"></div>
+          </div>
+
+          <!-- Experience -->
+          <div class="form-section">
+            <div class="form-section-title">💼 Experience</div>
+            <div class="fg"><label class="fl">Experience (one item per line)</label><textarea class="fi fi-area" id="f-experience" placeholder="Software Intern at Acme Corp — Built REST APIs..." oninput="schedulePreview()"></textarea></div>
+          </div>
+
+          <!-- Projects -->
+          <div class="form-section">
+            <div class="form-section-title">🚀 Projects</div>
+            <div class="fg"><label class="fl">Projects (one per line)</label><textarea class="fi fi-area" id="f-projects" placeholder="AI Resume Builder — Full-stack app with FastAPI..." oninput="schedulePreview()"></textarea></div>
+          </div>
+
+          <!-- Bio / Summary -->
+          <div class="form-section">
+            <div class="form-section-title">📝 Summary</div>
+            <div class="fg"><label class="fl">Professional Summary</label><textarea class="fi fi-area" id="f-bio" placeholder="Motivated computer science student with..." oninput="schedulePreview()"></textarea></div>
+          </div>
+
+          <!-- Certifications -->
+          <div class="form-section">
+            <div class="form-section-title">📜 Certifications</div>
+            <div class="fg"><label class="fl">Certifications (one per line)</label><textarea class="fi fi-area" id="f-certifications" placeholder="AWS Cloud Practitioner..." oninput="schedulePreview()"></textarea></div>
+          </div>
+
+          <!-- Interests -->
+          <div class="form-section">
+            <div class="form-section-title">⭐ Interests</div>
+            <div class="fg"><label class="fl">Interests (comma-separated)</label><input class="fi" id="f-interests" placeholder="Machine Learning, Web Dev..." oninput="schedulePreview()"></div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- LaTeX Editor (hidden by default) -->
+      <textarea class="latex-editor" id="pane-latex" style="display:none" spellcheck="false" placeholder="% LaTeX code will appear here. Click 'Get LaTeX' to generate.
+% You can edit the code, then the preview updates automatically." oninput="scheduleLatexPreview()"></textarea>
+    </div>
+
+    <!-- RIGHT: Live Preview -->
+    <div class="right-pane">
+      <div class="pane-header">
+        <span>Live Preview</span>
+        <span id="preview-status">Waiting for input...</span>
+      </div>
+      <iframe class="preview-frame" id="preview-frame"></iframe>
+    </div>
+  </div>
+  </div>
+</div>
+
+</div>
+
+<!-- Score Panel (floating) -->
+<div class="score-panel" id="score-panel">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.75rem">
+    <strong style="font-size:0.9rem">📊 Resume Score</strong>
+    <button style="background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:1.1rem" onclick="toggleScore()">✕</button>
+  </div>
+  <div id="score-content">
+    <div class="score-row"><span>ATS Score</span><span class="score-val" id="sc-ats">—</span></div>
+    <div class="score-bar"><div class="score-fill" id="bar-ats" style="width:0;background:#22c55e"></div></div>
+    <div class="score-row"><span>Content Score</span><span class="score-val" id="sc-content">—</span></div>
+    <div class="score-bar"><div class="score-fill" id="bar-content" style="width:0;background:#6366f1"></div></div>
+    <div class="score-row"><span>Skill Match</span><span class="score-val" id="sc-skill">—</span></div>
+    <div class="score-bar"><div class="score-fill" id="bar-skill" style="width:0;background:#f59e0b"></div></div>
+  </div>
+</div>
+
+<!-- STAR Wizard Modal -->
+<div class="modal-overlay" id="star-modal">
+  <div class="modal star-modal">
+    <div class="modal-header">
+      <h2 style="margin:0">✨ AI STAR Bullet Wizard</h2>
+      <button class="modal-close" onclick="closeModal('star-modal')">×</button>
+    </div>
+    <p style="font-size:0.85rem;color:var(--text-secondary);margin-bottom:1.5rem">Turn basic tasks into powerful "Overleaf-level" impact bullets using the STAR method.</p>
+    
+    <div class="star-grid">
+      <div class="star-field">
+        <label class="star-label">Problem Solved (Situation/Task)</label>
+        <textarea class="star-input" id="star-problem" placeholder="What was the challenge? e.g. API response time was too slow..."></textarea>
+      </div>
+      <div class="star-field">
+        <label class="star-label">Tools & Actions (Action)</label>
+        <textarea class="star-input" id="star-tools" placeholder="What did you do? e.g. Optimized SQL queries and added Redis caching..."></textarea>
+      </div>
+      <div class="star-field">
+        <label class="star-label">Impact & Result (Result)</label>
+        <textarea class="star-input" id="star-result" placeholder="What was the outcome? e.g. Reduced latency by 40% and improved DX for teams..."></textarea>
+      </div>
+    </div>
+    
+    <div style="margin-top:2rem;display:flex;justify-content:flex-end;gap:1rem">
+      <button class="btn btn-secondary" onclick="closeModal('star-modal')">Cancel</button>
+      <button class="btn btn-primary" id="star-generate-btn" onclick="generateStarBullet()">Generate Bullet point ✨</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/api.js"></script>
+<script src="js/global.js"></script>
+<script src="js/auth.js"></script>
+<script>
+  requireAuth("student");
+
+  let currentMode = "manual";
+  let previewTimer = null;
+  let profileData = {};
+
+  // ── Load profile on init ─────────────────────────────────────
+  (async function init() {
+    try {
+      const p = await apiFetch("/api/profile");
+      profileData = p;
+      document.getElementById("f-name").value = p.full_name || "";
+      document.getElementById("f-email").value = p.email || localStorage.getItem("email") || "";
+      document.getElementById("f-degree").value = p.degree || "";
+      document.getElementById("f-university").value = p.university || "";
+      document.getElementById("f-cgpa").value = p.cgpa || "";
+      document.getElementById("f-skills").value = p.skills || "";
+      document.getElementById("f-interests").value = p.interests || "";
+      document.getElementById("f-bio").value = p.bio || "";
+      schedulePreview();
+    } catch (e) { console.warn("Profile load:", e); }
+  })();
+
+  // ── Mode Toggle ──────────────────────────────────────────────
+  function setMode(mode) {
+    currentMode = mode;
+    document.getElementById("mode-manual").classList.toggle("active", mode === "manual");
+    document.getElementById("mode-latex").classList.toggle("active", mode === "latex");
+
+    if (mode === "manual") {
+      document.getElementById("pane-manual").style.display = "";
+      document.getElementById("pane-latex").style.display = "none";
+      document.getElementById("left-label").textContent = "✏️ Manual Mode";
+      document.getElementById("left-status").textContent = "Fill the form — preview updates live";
+      schedulePreview();
+    } else {
+      document.getElementById("pane-manual").style.display = "none";
+      document.getElementById("pane-latex").style.display = "";
+      document.getElementById("left-label").textContent = "⌨️ LaTeX Mode";
+      document.getElementById("left-status").textContent = "Edit LaTeX — preview updates on pause";
+      // Auto-generate LaTeX if editor is empty
+      if (!document.getElementById("pane-latex").value.trim()) generateLatex();
+    }
+  }
+
+  // ── Gather form values ───────────────────────────────────────
+  function getFormData() {
+    return {
+      full_name: document.getElementById("f-name").value,
+      email: document.getElementById("f-email").value,
+      degree: document.getElementById("f-degree").value,
+      university: document.getElementById("f-university").value,
+      cgpa: parseFloat(document.getElementById("f-cgpa").value) || 0,
+      skills: document.getElementById("f-skills").value,
+      interests: document.getElementById("f-interests").value,
+      bio: document.getElementById("f-bio").value,
+      experience: document.getElementById("f-experience").value,
+      projects: document.getElementById("f-projects").value,
+      certifications: document.getElementById("f-certifications").value,
+      target_role: document.getElementById("target-role").value,
+    };
+  }
+
+  // ── Live Preview (Manual Mode) ───────────────────────────────
+  function schedulePreview() {
+    if (currentMode !== "manual") return;
+    clearTimeout(previewTimer);
+    previewTimer = setTimeout(renderManualPreview, 300);
+  }
+
+  function renderManualPreview() {
+    const d = getFormData();
+    const esc = s => s ? s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') : '';
+
+    const sections = [];
+
+    if (d.bio) sections.push(`<h2>PROFESSIONAL SUMMARY</h2><p>${esc(d.bio)}</p>`);
+
+    if (d.degree || d.university) {
+      let edu = `<h2>EDUCATION</h2><div class="edu-row"><strong>${esc(d.degree||'')}</strong><em>${esc(d.university||'')}</em></div>`;
+      if (d.cgpa > 0) edu += `<div>CGPA: ${d.cgpa}</div>`;
+      sections.push(edu);
+    }
+
+    if (d.skills) sections.push(`<h2>TECHNICAL SKILLS</h2><p>${esc(d.skills)}</p>`);
+
+    if (d.experience) {
+      const items = d.experience.split('\n').filter(l=>l.trim()).map(l=>`<li>${esc(l)}</li>`).join('');
+      sections.push(`<h2>EXPERIENCE</h2><ul>${items}</ul>`);
+    }
+
+    if (d.projects) {
+      const items = d.projects.split('\n').filter(l=>l.trim()).map(l=>`<li>${esc(l)}</li>`).join('');
+      sections.push(`<h2>PROJECTS</h2><ul>${items}</ul>`);
+    }
+
+    if (d.certifications) {
+      const items = d.certifications.split('\n').filter(l=>l.trim()).map(l=>`<li>${esc(l)}</li>`).join('');
+      sections.push(`<h2>CERTIFICATIONS</h2><ul>${items}</ul>`);
+    }
+
+    if (d.interests) sections.push(`<h2>INTERESTS</h2><p>${esc(d.interests)}</p>`);
+
+    const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><style>
+      @page{size:A4;margin:0.7in}
+      *{box-sizing:border-box;margin:0;padding:0}
+      body{font-family:'Times New Roman',Georgia,serif;font-size:11pt;line-height:1.4;color:#222;background:#fff;padding:0.7in}
+      h1{font-size:22px;text-align:center;margin-bottom:2px}
+      .contact{text-align:center;font-size:11px;color:#555;margin-bottom:14px}
+      h2{text-transform:uppercase;font-weight:700;font-size:13px;border-bottom:1px solid #333;padding-bottom:3px;margin:16px 0 6px;letter-spacing:0.5px}
+      p{margin:0 0 4px}
+      ul{margin:0;padding-left:18px}
+      li{margin:2px 0}
+      .edu-row{display:flex;justify-content:space-between}
+      @media print{body{padding:0}}
+    </style></head><body>
+    <h1>${esc(d.full_name||'Your Name')}</h1>
+    <div class="contact">${esc(d.email||'')}</div>
+    ${sections.join('\n')}
+    </body></html>`;
+
+    const blob = new Blob([html], {type:'text/html'});
+    const frame = document.getElementById("preview-frame");
+    frame.src = URL.createObjectURL(blob);
+    document.getElementById("preview-status").textContent = "Preview updated ✓";
+  }
+
+  // ── Live Preview (LaTeX Mode) ────────────────────────────────
+  function scheduleLatexPreview() {
+    if (currentMode !== "latex") return;
+    clearTimeout(previewTimer);
+    previewTimer = setTimeout(renderLatexPreview, 600);
+  }
+
+  async function renderLatexPreview() {
+    try {
+      const d = getFormData();
+      const resp = await fetch("/api/resume/latex/preview", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${localStorage.getItem("token")}` },
+        body: JSON.stringify({ template: "minimal", target_role: d.target_role }),
+      });
+      if (!resp.ok) return;
+      const html = await resp.text();
+      const blob = new Blob([html], { type: "text/html" });
+      document.getElementById("preview-frame").src = URL.createObjectURL(blob);
+      document.getElementById("preview-status").textContent = "LaTeX preview ✓";
+    } catch (e) { console.warn("Preview:", e); }
+  }
+
+  // ── Generate LaTeX ───────────────────────────────────────────
+  async function generateLatex() {
+    try {
+      const d = getFormData();
+      const data = await apiFetch("/api/resume/latex", {
+        method: "POST",
+        body: JSON.stringify({ template: "minimal", target_role: d.target_role })
+      });
+      document.getElementById("pane-latex").value = data.latex_code;
+      document.getElementById("left-status").textContent = `LaTeX generated — ${data.template_label}`;
+      showToast("LaTeX generated! ⚡", "success");
+      renderLatexPreview();
+    } catch (e) { showToast(e.message, "error"); }
+  }
+
+  // ── Improve with AI ──────────────────────────────────────────
+  async function improveWithAI() {
+    try {
+      showToast("AI is improving your resume...", "info");
+      const d = getFormData();
+
+      // Use bullet point enhancer
+      const data = await apiFetch("/api/resume/enhance-bullets", {
+        method: "POST",
+        body: JSON.stringify({
+          bullet_points: [d.bio, ...d.experience.split('\n').filter(l=>l.trim())].filter(Boolean),
+          target_role: d.target_role,
+        })
+      });
+
+      if (data.enhanced_bullets && data.enhanced_bullets.length > 0) {
+        // Put improved bio in the bio field
+        if (d.bio) document.getElementById("f-bio").value = data.enhanced_bullets[0];
+        // Put rest in experience
+        if (data.enhanced_bullets.length > 1) {
+          document.getElementById("f-experience").value = data.enhanced_bullets.slice(d.bio ? 1 : 0).join('\n');
+        }
+        schedulePreview();
+        showToast("✨ AI improved your resume content!", "success");
+      }
+    } catch (e) {
+      showToast(e.message || "AI improvement failed", "error");
+    }
+  }
+
+  // ── Score Panel ──────────────────────────────────────────────
+  function toggleScore() {
+    const panel = document.getElementById("score-panel");
+    if (panel.classList.contains("open")) {
+      panel.classList.remove("open");
+    } else {
+      panel.classList.add("open");
+      fetchScore();
+    }
+  }
+
+  async function fetchScore() {
+    try {
+      const data = await apiFetch("/api/resume/ats");
+      const ats = data.ats_score || 0;
+      document.getElementById("sc-ats").textContent = ats + "%";
+      document.getElementById("bar-ats").style.width = ats + "%";
+
+      // Content score from analyze
+      const analysis = await apiFetch("/api/resume/analyze");
+      const content = analysis.overall_score || 0;
+      document.getElementById("sc-content").textContent = content + "%";
+      document.getElementById("bar-content").style.width = content + "%";
+
+      // Skill match approximation
+      const skill = Math.min(100, Math.round((ats + content) / 2));
+      document.getElementById("sc-skill").textContent = skill + "%";
+      document.getElementById("bar-skill").style.width = skill + "%";
+    } catch (e) {
+      document.getElementById("sc-ats").textContent = "—";
+      document.getElementById("sc-content").textContent = "—";
+      document.getElementById("sc-skill").textContent = "—";
+    }
+  }
+
+  // ── Export ────────────────────────────────────────────────────
+  function exportResume() {
+    const frame = document.getElementById("preview-frame");
+    if (!frame.src) { showToast("Generate a preview first", "error"); return; }
+    try {
+      frame.contentWindow.print();
+      showToast("Print dialog opened — save as PDF 📄", "success");
+    } catch (e) {
+      window.open(frame.src, "_blank");
+      showToast("Opened in new tab — use Ctrl+P to save", "info");
+    }
+  }
+</script>
+<script>
+  (function resumeBuilderV2() {
+    const previewFrame = document.getElementById("preview-frame");
+    let latexCompileTimer = null;
+    let latestPdfBase64 = "";
+
+    function field(id) {
+      return document.getElementById(id);
+    }
+
+    function readForm() {
+      return {
+        full_name: field("f-name").value.trim(),
+        email: field("f-email").value.trim(),
+        degree: field("f-degree").value.trim(),
+        university: field("f-university").value.trim(),
+        cgpa: parseFloat(field("f-cgpa").value) || 0,
+        skills: field("f-skills").value.trim(),
+        interests: field("f-interests").value.trim(),
+        bio: field("f-bio").value.trim(),
+        experience: field("f-experience").value,
+        projects: field("f-projects").value,
+        certifications: field("f-certifications").value,
+        target_role: field("target-role").value.trim(),
+      };
+    }
+
+    function activeMode() {
+      return document.getElementById("mode-latex").classList.contains("active") ? "latex" : "manual";
+    }
+
+    function setPreviewStatus(text) {
+      const el = document.getElementById("preview-status");
+      if (el) el.textContent = text;
+    }
+
+    function setLeftStatus(text) {
+      const el = document.getElementById("left-status");
+      if (el) el.textContent = text;
+    }
+
+    async function loadProfileV2() {
+      try {
+        const p = await apiFetch("/api/profile/me");
+        field("f-name").value = p.full_name || "";
+        field("f-email").value = p.email || localStorage.getItem("email") || "";
+        field("f-degree").value = p.degree || "";
+        field("f-university").value = p.university || "";
+        field("f-cgpa").value = p.cgpa || "";
+        field("f-skills").value = p.skills || "";
+        field("f-interests").value = p.interests || "";
+        field("f-bio").value = p.bio || "";
+      } catch (_) {}
+    }
+
+    async function compileLatexSource(source) {
+      if (!source || !source.trim()) return false;
+      setPreviewStatus("Compiling LaTeX...");
+      try {
+        const result = await apiFetch("/api/resume/latex/compile", {
+          method: "POST",
+          body: JSON.stringify({ latex_code: source }),
+        });
+
+        if (result.success && result.pdf_base64) {
+          latestPdfBase64 = result.pdf_base64;
+          previewFrame.src = `data:application/pdf;base64,${result.pdf_base64}`;
+          setPreviewStatus("Live PDF preview updated");
+          return true;
+        }
+
+        const firstError = (result.errors && result.errors[0]) ? result.errors[0] : null;
+        setPreviewStatus(firstError ? `Compile error: ${firstError.message}` : "Compile failed");
+        return false;
+      } catch (err) {
+        setPreviewStatus("Compile request failed");
+        showToast(err.message || "Compile failed", "error");
+        return false;
+      }
+    }
+
+    function debounceLatexCompile() {
+      clearTimeout(latexCompileTimer);
+      latexCompileTimer = setTimeout(() => {
+        if (activeMode() === "latex") {
+          compileLatexSource(field("pane-latex").value);
+        }
+      }, 800);
+    }
+
+    window.generateLatex = async function generateLatexV2() {
+      const d = readForm();
+      setLeftStatus("Generating LaTeX...");
+      try {
+        const data = await apiFetch("/api/resume/latex", {
+          method: "POST",
+          body: JSON.stringify({
+            template: "professional",
+            target_role: d.target_role,
+            full_name: d.full_name,
+            email: d.email,
+            degree: d.degree,
+            university: d.university,
+            cgpa: d.cgpa,
+            skills: d.skills,
+            interests: d.interests,
+            bio: d.bio,
+            experience: d.experience,
+            projects: d.projects,
+            certifications: d.certifications,
+          }),
+        });
+        field("pane-latex").value = data.latex_code;
+        setLeftStatus(`LaTeX generated - ${data.template_label}`);
+        if (activeMode() === "latex") {
+          await compileLatexSource(data.latex_code);
+        }
+        showToast("LaTeX generated", "success");
+      } catch (err) {
+        setLeftStatus("Failed to generate LaTeX");
+        showToast(err.message || "Generation failed", "error");
+      }
+    };
+
+    window.renderLatexPreview = async function renderLatexPreviewV2() {
+      await compileLatexSource(field("pane-latex").value);
+    };
+
+    window.scheduleLatexPreview = function scheduleLatexPreviewV2() {
+      if (activeMode() !== "latex") return;
+      debounceLatexCompile();
+    };
+
+    window.improveWithAI = async function improveWithAIV2() {
+      try {
+        const d = readForm();
+        const lines = [d.bio, ...d.experience.split("\n").filter(Boolean)];
+        if (lines.length === 0) {
+          showToast("Add summary or experience first", "error");
+          return;
+        }
+
+        const result = await apiFetch("/api/resume/bullet-points", {
+          method: "POST",
+          body: JSON.stringify({ texts: lines, domain: d.target_role || "" }),
+        });
+
+        if (!result.bullets || result.bullets.length === 0) {
+          showToast("No improvements generated", "info");
+          return;
+        }
+
+        if (d.bio) {
+          field("f-bio").value = result.bullets[0].enhanced || d.bio;
+        }
+        const enhancedExp = result.bullets.slice(d.bio ? 1 : 0).map((b) => b.enhanced).join("\n");
+        if (enhancedExp.trim()) {
+          field("f-experience").value = enhancedExp;
+        }
+
+        if (activeMode() === "manual") {
+          window.schedulePreview();
+        } else {
+          await window.generateLatex();
+        }
+        showToast("AI improved your section content", "success");
+      } catch (err) {
+        showToast(err.message || "Improvement failed", "error");
+      }
+    };
+
+    window.fetchScore = async function fetchScoreV2() {
+      try {
+        const ats = await apiFetch("/api/resume/ats-score");
+        const analysis = await apiFetch("/api/resume/analyze");
+        const atsScore = ats.score || 0;
+        const contentScore = analysis.content_score || 0;
+        const skillScore = Math.round((atsScore + contentScore) / 2);
+        document.getElementById("sc-ats").textContent = `${atsScore}%`;
+        document.getElementById("bar-ats").style.width = `${atsScore}%`;
+        document.getElementById("sc-content").textContent = `${contentScore}%`;
+        document.getElementById("bar-content").style.width = `${contentScore}%`;
+        document.getElementById("sc-skill").textContent = `${skillScore}%`;
+        document.getElementById("bar-skill").style.width = `${skillScore}%`;
+      } catch (_) {
+        document.getElementById("sc-ats").textContent = "-";
+        document.getElementById("sc-content").textContent = "-";
+        document.getElementById("sc-skill").textContent = "-";
+      }
+    };
+
+    window.exportResume = function exportResumeV2() {
+      if (activeMode() === "latex" && latestPdfBase64) {
+        const binary = atob(latestPdfBase64);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+        const blob = new Blob([bytes], { type: "application/pdf" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "resume.pdf";
+        a.click();
+        URL.revokeObjectURL(url);
+        return;
+      }
+
+      try {
+        previewFrame.contentWindow.print();
+      } catch (_) {
+        window.open(previewFrame.src, "_blank");
+      }
+    };
+
+      const addExpBtn = document.createElement("button");
+    addExpBtn.className = "tb tb-secondary";
+    addExpBtn.textContent = "Add Experience";
+      addExpBtn.onclick = () => {
+        const el = field("f-experience");
+        const prefix = el.value.trim() ? "\n" : "";
+        el.value += `${prefix}Implemented feature for project users and improved workflow efficiency by 20%.`;
+      if (activeMode() === "manual") window.schedulePreview();
+      showToast("Experience bullet added", "success");
+    };
+    document.querySelector(".builder-toolbar")?.appendChild(addExpBtn);
+
+    field("pane-latex").addEventListener("input", debounceLatexCompile);
+
+    (async function initV2() {
+      await loadProfileV2();
+      if (activeMode() === "manual") {
+        window.schedulePreview();
+      }
+    })();
+
+    // ── STAR Wizard Functions ──────────────────────────────────
+    window.openStarWizard = function() {
+      openModal('star-modal');
+    };
+
+    window.generateStarBullet = async function() {
+      const prob = document.getElementById("star-problem").value.trim();
+      const tools = document.getElementById("star-tools").value.trim();
+      const result = document.getElementById("star-result").value.trim();
+      const role = field("target-role").value.trim();
+
+      if (!prob || !tools || !result) {
+        showToast("Please fill all STAR fields", "warning");
+        return;
+      }
+
+      const btn = document.getElementById("star-generate-btn");
+      btn.disabled = true;
+      btn.textContent = "AI is thinking...";
+
+      try {
+        const rawText = `Problem: ${prob}. Tools: ${tools}. Impact: ${result}.`;
+        const data = await apiFetch("/api/resume/bullet-points", {
+          method: "POST",
+          body: JSON.stringify({ texts: [rawText], domain: role })
+        });
+
+        if (data.bullets && data.bullets.length > 0) {
+          const bullet = data.bullets[0].enhanced;
+          const expEl = field("f-experience");
+          const prefix = expEl.value.trim() ? "\n" : "";
+          expEl.value += `${prefix}${bullet}`;
+          
+          showToast("Bullet point generated! ✨", "success");
+          closeModal('star-modal');
+          
+          // Clear modal
+          document.getElementById("star-problem").value = "";
+          document.getElementById("star-tools").value = "";
+          document.getElementById("star-result").value = "";
+
+          if (activeMode() === "manual") window.schedulePreview();
+          else window.generateLatex();
+        }
+      } catch (err) {
+        showToast(err.message, "error");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Generate Bullet point ✨";
+      }
+    };
+  })();
+</script>
+</body>
+</html>

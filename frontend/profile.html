@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Profile — AI Career Companion</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .profile-layout { display: grid; grid-template-columns: 300px 1fr; gap: 1.5rem; padding: 2rem 0; }
+    @media(max-width:800px){ .profile-layout { grid-template-columns: 1fr; } }
+    .profile-avatar { width: 80px; height: 80px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), var(--accent-2)); display: flex; align-items: center; justify-content: center; font-size: 2rem; font-weight: 700; margin: 0 auto 1rem; }
+    .profile-sidebar { text-align: center; padding: 1.5rem; }
+    .sidebar-email { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.25rem; }
+    .sidebar-stat { display: flex; justify-content: space-between; padding: 0.6rem 0; border-bottom: 1px solid var(--glass-border); font-size: 0.875rem; }
+    .resume-zone { border: 2px dashed var(--glass-border); border-radius: var(--radius); padding: 2rem; text-align: center; cursor: pointer; transition: border-color var(--transition); }
+    .resume-zone:hover { border-color: var(--accent); }
+    .resume-zone.dragging { border-color: var(--accent); background: rgba(108,99,255,0.05); }
+    .skills-input-row { display: flex; gap: 0.5rem; }
+    .tag-list { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.5rem; }
+    .tag-item { display: flex; align-items: center; gap: 0.25rem; background: rgba(108,99,255,0.1); color: var(--accent); border: 1px solid rgba(108,99,255,0.2); border-radius: 6px; padding: 0.2rem 0.6rem; font-size: 0.78rem; font-weight: 500; }
+    .tag-remove { cursor: pointer; opacity: 0.6; }
+    .tag-remove:hover { opacity: 1; }
+    .extracted-skills { margin-top: 0.75rem; padding: 0.75rem; background: rgba(0,212,170,0.05); border: 1px solid rgba(0,212,170,0.15); border-radius: 10px; }
+    .step-indicator { display: flex; gap: 0.5rem; margin-bottom: 1.5rem; }
+    .step-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--glass-border); transition: background var(--transition); }
+    .step-dot.active { background: var(--accent); }
+  </style>
+</head>
+<body>
+<div class="bg-gradient"></div>
+
+<!-- Navbar -->
+<nav class="navbar">
+  <a class="navbar-brand" href="index.html">⚡ AI Career Companion</a>
+  <div class="navbar-links">
+    <a href="dashboard.html" class="nav-link">Dashboard</a>
+    <a href="mentor.html" class="nav-link">AI Mentor</a>
+    <a href="chatbot.html" class="nav-link">AI Chatbot</a>
+    <a href="resume-builder.html" class="nav-link">Resume</a>
+    <a href="roadmap.html" class="nav-link">Roadmap</a>
+    <a href="internships.html" class="nav-link">Browse</a>
+    <a href="profile.html" class="nav-link active">Profile</a>
+    <button class="btn btn-secondary btn-sm" onclick="logout()">Sign Out</button>
+  </div>
+</nav>
+
+<div class="page">
+  <div class="container">
+    <div class="profile-layout">
+
+      <!-- Sidebar -->
+      <div>
+        <div class="card profile-sidebar">
+          <div class="profile-avatar" id="avatar-initials">?</div>
+          <h3 id="sidebar-name">Loading…</h3>
+          <div class="sidebar-email" id="sidebar-email"></div>
+          <div class="sidebar-stat"><span>University</span><span id="s-univ" style="font-weight:500">—</span></div>
+          <div class="sidebar-stat"><span>CGPA</span><span id="s-cgpa" style="font-weight:500">—</span></div>
+          <div class="sidebar-stat"><span>Domain</span><span id="s-domain" style="font-weight:500">—</span></div>
+          <div class="sidebar-stat"><span>Location</span><span id="s-location" style="font-weight:500">—</span></div>
+          <div class="sidebar-stat" style="border:none"><span>Skills</span><span id="s-skills" style="font-weight:500;color:var(--accent)">—</span></div>
+          <div id="verified-badge-container" style="margin-top:1rem;display:none">
+            <span class="badge badge-verified" style="padding:0.5rem 1rem;font-size:0.9rem">✔ Verified Expert</span>
+          </div>
+          <br>
+          <a href="dashboard.html" class="btn btn-primary btn-full btn-sm">View AI Recommendations →</a>
+        </div>
+      </div>
+
+      <!-- Main Form -->
+      <div style="display:flex;flex-direction:column;gap:1.25rem">
+
+        <!-- Basic Info -->
+        <div class="card" style="padding:1.75rem">
+          <h3 style="margin-bottom:1.25rem">📋 Basic Information</h3>
+          <div class="grid-2" style="gap:1rem">
+            <div class="form-group">
+              <label class="form-label">Full Name</label>
+              <input class="form-input" id="full_name" placeholder="Jane Doe">
+            </div>
+            <div class="form-group">
+              <label class="form-label">University</label>
+              <input class="form-input" id="university" placeholder="MIT, Stanford…">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Degree</label>
+              <input class="form-input" id="degree" placeholder="B.Tech Computer Science">
+            </div>
+            <div class="form-group">
+              <label class="form-label">CGPA / GPA</label>
+              <input class="form-input" type="number" id="cgpa" placeholder="8.5" step="0.1" min="0" max="10">
+            </div>
+            <div class="form-group" style="grid-column:1/-1">
+              <label class="form-label">Bio</label>
+              <textarea class="form-textarea" id="bio" placeholder="A short intro about yourself…" rows="3"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- Skills & Interests -->
+        <div class="card" style="padding:1.75rem">
+          <h3 style="margin-bottom:1.25rem">🛠 Skills & Interests</h3>
+
+          <div class="form-group" style="margin-bottom:1rem">
+            <label class="form-label">Skills (press Enter or comma to add)</label>
+            <div class="skills-input-row">
+              <input class="form-input" id="skill-input" placeholder="Python, React, Machine Learning…" onkeydown="handleSkillKey(event,'skills-tags','skill-input')">
+              <button class="btn btn-secondary" onclick="addSkill('skills-tags','skill-input')">+ Add</button>
+            </div>
+            <div class="tag-list" id="skills-tags"></div>
+          </div>
+
+          <div class="form-group" style="margin-bottom:1rem">
+            <label class="form-label">Interests (domains you're passionate about)</label>
+            <div class="skills-input-row">
+              <input class="form-input" id="interest-input" placeholder="AI, FinTech, Cybersecurity…" onkeydown="handleSkillKey(event,'interests-tags','interest-input')">
+              <button class="btn btn-secondary" onclick="addSkill('interests-tags','interest-input')">+ Add</button>
+            </div>
+            <div class="tag-list" id="interests-tags"></div>
+          </div>
+
+          <div class="grid-2" style="gap:1rem">
+            <div class="form-group">
+              <label class="form-label">Preferred Domain</label>
+              <select class="form-select" id="preferred_domain">
+                <option value="">Any domain</option>
+                <option>Machine Learning</option>
+                <option>Data Science</option>
+                <option>Software Development</option>
+                <option>Frontend Development</option>
+                <option>Backend Development</option>
+                <option>Full Stack Development</option>
+                <option>NLP / AI</option>
+                <option>Computer Vision</option>
+                <option>Cybersecurity</option>
+                <option>Cloud Computing</option>
+                <option>Mobile Development</option>
+                <option>FinTech</option>
+                <option>Data Engineering</option>
+                <option>AI Research</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Preferred Location</label>
+              <input class="form-input" id="preferred_location" placeholder="Remote, New York, Bangalore…">
+            </div>
+          </div>
+        </div>
+
+        <!-- Verified Achievements -->
+        <div class="card" style="padding:1.75rem">
+          <h3 style="margin-bottom:1.25rem">🏆 Verified Achievements</h3>
+          <div id="achievements-grid" class="grid-2" style="gap:1rem">
+            <div style="grid-column:1/-1;text-align:center;padding:1rem;color:var(--text-muted)">
+              No verified courses yet. Complete courses on the dashboard to earn badges.
+            </div>
+          </div>
+        </div>
+
+          <div class="resume-zone" id="resume-zone" onclick="document.getElementById('resume-file').click()">
+            <div style="font-size:2.5rem;margin-bottom:0.5rem">📎</div>
+            <div id="resume-label" style="font-weight:600;margin-bottom:0.25rem">Click or drag PDF resume here</div>
+            <div style="font-size:0.8rem;color:var(--text-muted)">PDF files only, max 5MB</div>
+          </div>
+          <input type="file" id="resume-file" accept=".pdf" style="display:none" onchange="handleResumeSelect()">
+
+          <div id="extracted-skills-box" class="extracted-skills" style="display:none">
+            <div style="font-size:0.85rem;font-weight:600;color:var(--accent-2);margin-bottom:0.5rem">✅ Skills extracted from resume:</div>
+            <div class="tag-list" id="extracted-tags"></div>
+          </div>
+
+          <button class="btn btn-primary" id="upload-btn" style="margin-top:1rem;display:none" onclick="uploadResume()">
+            Upload & Extract Skills
+          </button>
+        </div>
+
+        <!-- Save Button -->
+        <button class="btn btn-primary btn-lg btn-full" id="save-btn" onclick="saveProfile()">
+          💾 Save Profile
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="js/api.js"></script>
+<script src="js/global.js"></script>
+<script src="js/auth.js"></script>
+<script>
+  requireAuth("student");
+
+  let skillsData = [];
+  let interestsData = [];
+  let profile = {};
+
+  async function loadProfile() {
+    try {
+      profile = await apiFetch("/api/profile/me");
+      populateForm(profile);
+    } catch (_) {}
+    try {
+      const me = await apiFetch("/api/auth/me");
+      document.getElementById("sidebar-email").textContent = me.email;
+    } catch (_) {}
+  }
+
+  function populateForm(p) {
+    const fields = ["full_name","university","degree","cgpa","bio","preferred_domain","preferred_location"];
+    fields.forEach(f => {
+      const el = document.getElementById(f);
+      if (el) el.value = p[f] || "";
+    });
+
+    // Skills / interests tags
+    skillsData = (p.skills || "").split(",").map(s => s.trim()).filter(Boolean);
+    interestsData = (p.interests || "").split(",").map(s => s.trim()).filter(Boolean);
+    renderTags("skills-tags", skillsData);
+    renderTags("interests-tags", interestsData);
+
+    // Sidebar
+    const name = p.full_name || "Student";
+    document.getElementById("sidebar-name").textContent = name;
+    document.getElementById("avatar-initials").textContent = name[0]?.toUpperCase() || "S";
+    document.getElementById("s-univ").textContent = p.university || "—";
+    document.getElementById("s-cgpa").textContent = p.cgpa || "—";
+    document.getElementById("s-domain").textContent = p.preferred_domain || "—";
+    document.getElementById("s-location").textContent = p.preferred_location || "—";
+    document.getElementById("s-skills").textContent = skillsData.length ? `${skillsData.length} skills` : "—";
+
+    if (p.is_verified) {
+      document.getElementById("verified-badge-container").style.display = "block";
+    }
+
+    // Resume extracted skills
+    if (p.resume_skills) {
+      const extracted = p.resume_skills.split(",").filter(Boolean);
+      if (extracted.length > 0) showExtractedSkills(extracted);
+      document.getElementById("resume-label").textContent = `✅ Resume uploaded (${extracted.length} skills found)`;
+    }
+    
+    loadVerifiedAchievements();
+  }
+
+  async function loadVerifiedAchievements() {
+    try {
+      const courses = await apiFetch("/api/courses/completed");
+      const grid = document.getElementById("achievements-grid");
+      if (courses.length > 0) {
+        grid.innerHTML = courses.map(c => `
+          <div style="background:var(--bg-secondary);padding:1rem;border-radius:10px;border:1px solid var(--border-color)">
+            <div style="font-size:0.7rem;color:var(--accent);font-weight:700;margin-bottom:0.25rem">${c.platform} Verified</div>
+            <div style="font-weight:600;font-size:0.9rem">${c.course_title}</div>
+          </div>
+        `).join("");
+      }
+    } catch (_) {}
+  }
+
+  function renderTags(containerId, items) {
+    const container = document.getElementById(containerId);
+    container.innerHTML = items.map((s, idx) => `
+      <span class="tag-item">${s}<span class="tag-remove" onclick="removeTag('${containerId}', ${idx})">×</span></span>
+    `).join("");
+  }
+
+  function removeTag(containerId, idx) {
+    if (containerId === "skills-tags") { skillsData.splice(idx, 1); renderTags(containerId, skillsData); }
+    else { interestsData.splice(idx, 1); renderTags(containerId, interestsData); }
+  }
+
+  function handleSkillKey(e, containerId, inputId) {
+    if (e.key === "Enter" || e.key === ",") { e.preventDefault(); addSkill(containerId, inputId); }
+  }
+
+  function addSkill(containerId, inputId) {
+    const input = document.getElementById(inputId);
+    const val = input.value.replace(/,/g, "").trim();
+    if (!val) return;
+    if (containerId === "skills-tags" && !skillsData.includes(val)) { skillsData.push(val); renderTags(containerId, skillsData); }
+    else if (containerId === "interests-tags" && !interestsData.includes(val)) { interestsData.push(val); renderTags(containerId, interestsData); }
+    input.value = "";
+  }
+
+  async function saveProfile() {
+    const btn = document.getElementById("save-btn");
+    btn.disabled = true; btn.textContent = "Saving…";
+    try {
+      const data = {
+        full_name: document.getElementById("full_name").value,
+        university: document.getElementById("university").value,
+        degree: document.getElementById("degree").value,
+        cgpa: parseFloat(document.getElementById("cgpa").value) || 0,
+        bio: document.getElementById("bio").value,
+        skills: skillsData.join(","),
+        interests: interestsData.join(","),
+        preferred_domain: document.getElementById("preferred_domain").value,
+        preferred_location: document.getElementById("preferred_location").value,
+      };
+      profile = await apiFetch("/api/profile/me", { method: "PUT", body: JSON.stringify(data) });
+      populateForm(profile);
+      showToast("Profile saved! 🎉", "success");
+    } catch (e) {
+      showToast(e.message, "error");
+    }
+    btn.disabled = false; btn.textContent = "💾 Save Profile";
+  }
+
+  function handleResumeSelect() {
+    const file = document.getElementById("resume-file").files[0];
+    if (!file) return;
+    document.getElementById("resume-label").textContent = `📎 ${file.name} selected`;
+    document.getElementById("upload-btn").style.display = "block";
+  }
+
+  async function uploadResume() {
+    const file = document.getElementById("resume-file").files[0];
+    if (!file) return;
+    const btn = document.getElementById("upload-btn");
+    btn.disabled = true; btn.textContent = "Uploading & analysing…";
+    const formData = new FormData();
+    formData.append("file", file);
+    try {
+      const res = await apiUpload("/api/profile/resume", formData);
+      showToast(`Resume analysed! ${res.extracted_skills.length} skills found.`, "success");
+      showExtractedSkills(res.extracted_skills);
+      document.getElementById("resume-label").textContent = `✅ ${file.name} (${res.extracted_skills.length} skills found)`;
+      // Merge extracted skills
+      res.extracted_skills.forEach(s => { if (!skillsData.includes(s)) skillsData.push(s); });
+      renderTags("skills-tags", skillsData);
+    } catch (e) {
+      showToast(e.message, "error");
+    }
+    btn.disabled = false; btn.textContent = "Upload & Extract Skills";
+  }
+
+  function showExtractedSkills(skills) {
+    const box = document.getElementById("extracted-skills-box");
+    const tags = document.getElementById("extracted-tags");
+    tags.innerHTML = skills.map(s => `<span class="tag-item" style="background:rgba(0,212,170,0.1);color:var(--accent-2);border-color:rgba(0,212,170,0.2)">${s}</span>`).join("");
+    box.style.display = "block";
+  }
+
+  // Drag & Drop
+  const zone = document.getElementById("resume-zone");
+  zone.addEventListener("dragover", e => { e.preventDefault(); zone.classList.add("dragging"); });
+  zone.addEventListener("dragleave", () => zone.classList.remove("dragging"));
+  zone.addEventListener("drop", e => {
+    e.preventDefault(); zone.classList.remove("dragging");
+    const file = e.dataTransfer.files[0];
+    if (file && file.type === "application/pdf") {
+      const input = document.getElementById("resume-file");
+      const dt = new DataTransfer();
+      dt.items.add(file);
+      input.files = dt.files;
+      handleResumeSelect();
+    } else {
+      showToast("Please drop a PDF file", "error");
+    }
+  });
+
+  loadProfile();
+</script>
+</body>
+</html>

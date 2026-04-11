@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Career Companion — Find Internships That Actually Match You</title>
+  <meta name="description" content="AI-powered internship platform that analyzes your skills, resume, and goals to recommend real opportunities. Build resumes, close skill gaps, and apply with confidence.">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .pub-nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 1rem 2rem;
+      background: rgba(255,255,255,0.85);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--glass-border);
+    }
+    .pub-nav-links { display: flex; align-items: center; gap: 0.25rem; }
+
+    /* ── Hero ────────────────────────────────────────────────────────────── */
+    .hero {
+      min-height: 92vh;
+      display: flex; align-items: center; justify-content: center;
+      text-align: center; padding: 6rem 1.5rem 4rem;
+      position: relative;
+    }
+    .hero-content { max-width: 680px; position: relative; z-index: 2; }
+    .hero h1 { margin-bottom: 1rem; line-height: 1.15; font-size: clamp(2rem, 5vw, 3.2rem); }
+    .hero p  { font-size: 1.1rem; margin-bottom: 2rem; max-width: 520px; margin-left: auto; margin-right: auto; line-height: 1.7; }
+    .hero-buttons { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; }
+
+    /* orbs (subtle, not flashy) */
+    .orb {
+      position: fixed; border-radius: 50%;
+      filter: blur(100px); pointer-events: none; z-index: -1; opacity: 0.35;
+    }
+    .orb-1 { width: 400px; height: 400px; background: rgba(108,99,255,0.2); top: -80px; left: -80px; }
+    .orb-2 { width: 350px; height: 350px; background: rgba(0,212,170,0.12); bottom: -60px; right: -60px; }
+
+    /* ── Sections ──────────────────────────────────────────────────────── */
+    .section { padding: 4.5rem 0; }
+    .section-label {
+      display: inline-block;
+      font-size: 0.75rem; font-weight: 700; letter-spacing: 0.1em;
+      text-transform: uppercase; color: var(--accent);
+      margin-bottom: 0.5rem;
+    }
+
+    /* ── Value Proposition ─────────────────────────────────────────────── */
+    .value-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; margin-top: 2rem; }
+    @media(max-width:768px) { .value-grid { grid-template-columns: 1fr; } }
+    .value-card { padding: 2rem 1.5rem; }
+    .value-icon {
+      width: 48px; height: 48px; border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.6rem; margin-bottom: 1rem;
+    }
+    .value-card h3 { margin-bottom: 0.5rem; font-size: 1.1rem; }
+    .value-card p { font-size: 0.88rem; line-height: 1.6; }
+
+    /* ── How It Works ──────────────────────────────────────────────────── */
+    .steps-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.25rem; margin-top: 2rem; }
+    @media(max-width:768px) { .steps-grid { grid-template-columns: 1fr 1fr; } }
+    @media(max-width:500px) { .steps-grid { grid-template-columns: 1fr; } }
+    .step-card { padding: 1.75rem 1.25rem; text-align: center; }
+    .step-num {
+      width: 40px; height: 40px; border-radius: 10px;
+      background: rgba(108,99,255,0.1); border: 1px solid rgba(108,99,255,0.2);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1rem; font-weight: 800; color: var(--accent);
+      margin: 0 auto 1rem;
+    }
+    .step-card h4 { margin-bottom: 0.4rem; }
+    .step-card p { font-size: 0.82rem; }
+    .step-arrow { display: none; align-items: center; color: var(--text-muted); font-size: 1.2rem; }
+    @media(min-width:769px) { .step-arrow { display: flex; } }
+
+    /* ── Stats Banner ──────────────────────────────────────────────────── */
+    .stats-strip {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px;
+      background: var(--glass-border); border-radius: var(--radius-lg);
+      overflow: hidden; border: 1px solid var(--glass-border);
+      margin: 3rem 0;
+    }
+    .stat-item {
+      background: var(--bg-secondary);
+      padding: 1.75rem; text-align: center;
+    }
+    .stat-item strong { display: block; font-size: 2rem; font-weight: 800; color: var(--text-primary); }
+    .stat-item span   { font-size: 0.82rem; color: var(--text-muted); }
+    @media(max-width:600px) { .stats-strip { grid-template-columns: 1fr 1fr; } }
+
+    /* ── CTA ───────────────────────────────────────────────────────────── */
+    .cta-section {
+      text-align: center; padding: 4rem 1.5rem;
+      border-top: 1px solid var(--glass-border);
+    }
+    .cta-section h2 { margin-bottom: 0.75rem; }
+    .cta-section p  { margin-bottom: 2rem; max-width: 480px; margin-left: auto; margin-right: auto; }
+
+    /* ── Google Button ─────────────────────────────────────────────────── */
+    .btn-google {
+      display: inline-flex; align-items: center; gap: 0.6rem;
+      background: #fff; color: #333; border: 1px solid #ddd;
+      padding: 0.65rem 1.4rem; border-radius: 12px; font-size: 0.9rem;
+      font-weight: 600; cursor: pointer; transition: all 0.2s;
+      text-decoration: none; width: 100%;
+      justify-content: center;
+    }
+    .btn-google:hover { background: #f8f8f8; box-shadow: 0 2px 12px rgba(0,0,0,0.1); }
+    .btn-google svg { width: 18px; height: 18px; }
+
+    .auth-divider {
+      display: flex; align-items: center; gap: 1rem;
+      color: var(--text-muted); font-size: 0.8rem; margin: 1rem 0;
+    }
+    .auth-divider::before, .auth-divider::after {
+      content: ''; flex: 1; height: 1px; background: var(--glass-border);
+    }
+  </style>
+</head>
+<body>
+<div class="bg-gradient"></div>
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+
+<!-- Public Navbar -->
+<nav class="pub-nav">
+  <a class="navbar-brand" href="index.html">⚡ AI Career Companion</a>
+  <div class="pub-nav-links">
+    <a href="index.html" class="nav-link active">Home</a>
+    <a href="about.html" class="nav-link">About</a>
+    <a href="contact.html" class="nav-link">Contact</a>
+    <div style="width:1px;height:20px;background:var(--glass-border);margin:0 0.5rem"></div>
+    <button class="btn btn-secondary btn-sm" onclick="showAuth('login')">Sign In</button>
+    <button class="btn btn-primary btn-sm" onclick="showAuth('register')">Get Started</button>
+  </div>
+</nav>
+
+<!-- ── Hero ──────────────────────────────────────────────────────────────── -->
+<section class="hero" id="home">
+  <div class="hero-content fade-in" id="hero-public">
+    <h1>Find Internships That <span class="gradient-text">Actually Match You</span></h1>
+    <p>AI analyzes your skills, resume, and goals to recommend real opportunities. We don't just suggest — we prepare you.</p>
+    <div class="hero-buttons">
+      <button class="btn btn-primary btn-lg" onclick="showAuth('register')">Get Started Free →</button>
+      <a href="#how-it-works" class="btn btn-secondary btn-lg">How it Works</a>
+    </div>
+  </div>
+  
+  <div class="hero-content fade-in" id="hero-logged-in" style="display:none">
+    <h1 id="hero-greeting">Welcome back, Student 👋</h1>
+    <p id="hero-summary">You are currently exploring high-match internships. Ready to continue your journey?</p>
+    <div class="hero-buttons">
+      <a href="dashboard.html" class="btn btn-primary btn-lg">Go to Dashboard →</a>
+      <a href="internships.html" class="btn btn-secondary btn-lg">Browse Opportunities</a>
+    </div>
+  </div>
+</section>
+
+<!-- ── Real Stats ────────────────────────────────────────────────────────── -->
+<div class="container fade-in" style="animation-delay: 0.2s">
+  <div class="stats-strip reveal-scale">
+    <div class="stat-item">
+      <strong data-count="500">0</strong>
+      <span>Internships Available</span>
+    </div>
+    <div class="stat-item">
+      <strong data-count="1000">0</strong>
+      <span>Students Guided</span>
+    </div>
+    <div class="stat-item">
+      <strong data-count="30">0</strong>
+      <span>AI Features</span>
+    </div>
+    <div class="stat-item">
+      <strong data-count="5">0</strong>
+      <span>Career Domains</span>
+    </div>
+  </div>
+</div>
+
+<!-- ── Real Value Section ────────────────────────────────────────────────── -->
+<section class="section">
+  <div class="container">
+    <div class="section-label reveal">What We Actually Do</div>
+    <h2 class="reveal">Real Tools for <span class="gradient-text">Real Career Growth</span></h2>
+    <p class="reveal" style="max-width:520px;margin-top:0.5rem">Every feature is built with one goal — help you discover, prepare for, and land internships. No fluff.</p>
+    <div class="value-grid fade-in" style="animation-delay: 0.4s">
+      <div class="card value-card">
+        <div class="value-icon" style="background:rgba(108,99,255,0.1)">📄</div>
+        <h3>AI Resume Builder</h3>
+        <p>Build a professional resume with structured input. AI improves grammar, impact, and keywords. Get an ATS score and actionable suggestions.</p>
+      </div>
+      <div class="card value-card">
+        <div class="value-icon" style="background:rgba(0,212,170,0.1)">🎯</div>
+        <h3>Internship Matching</h3>
+        <p>AI matches your skills and interests to real internship listings. Each match explains why it was recommended and what skills you're missing.</p>
+      </div>
+      <div class="card value-card">
+        <div class="value-icon" style="background:rgba(255,101,132,0.1)">📊</div>
+        <h3>Skill Gap Analysis</h3>
+        <p>See exactly which skills you need to develop. Get course recommendations to close the gap and improve your match scores.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── How It Works ──────────────────────────────────────────────────────── -->
+<section class="section" style="padding-top:0" id="how-it-works">
+  <div class="container">
+    <div class="section-label reveal">How It Works</div>
+    <h2 class="reveal">4 Steps to Your <span class="gradient-text">Next Internship</span></h2>
+    <div class="steps-grid reveal-stagger">
+      <div class="card step-card">
+        <div class="step-num">1</div>
+        <h4>Create Profile</h4>
+        <p>Add your skills, interests, education, and career goals.</p>
+      </div>
+      <div class="card step-card">
+        <div class="step-num">2</div>
+        <h4>Upload Resume</h4>
+        <p>Our AI parses your resume, scores it, and suggests improvements.</p>
+      </div>
+      <div class="card step-card">
+        <div class="step-num">3</div>
+        <h4>Get Matches</h4>
+        <p>AI recommends internships based on your profile and resume data.</p>
+      </div>
+      <div class="card step-card">
+        <div class="step-num">4</div>
+        <h4>Improve & Apply</h4>
+        <p>Close skill gaps, tailor your resume, and apply with confidence.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── CTA ────────────────────────────────────────────────────────────────── -->
+<div class="cta-section">
+  <div class="container" style="max-width:520px">
+    <h2 class="reveal">Ready to find internships that <span class="gradient-text">fit you?</span></h2>
+    <p class="reveal">Create a free account, upload your resume, and let AI do the matching. It takes less than 2 minutes.</p>
+    <div style="display:flex;gap:1rem;justify-content:center;flex-wrap:wrap" class="reveal">
+      <button class="btn btn-primary btn-lg" onclick="showAuth('register')">Get Started Free →</button>
+      <a href="contact.html" class="btn btn-secondary btn-lg">Talk to Us</a>
+    </div>
+  </div>
+</div>
+
+<!-- ── Premium Footer ─────────────────────────────────────────────────────── -->
+<footer class="footer-premium">
+  <div class="container">
+    <div class="footer-grid">
+      <div>
+        <div class="footer-brand"><span class="gradient-text">⚡ AI Career Companion</span></div>
+        <p class="footer-desc">An AI internship platform that helps students find, prepare for, and land real internships through intelligent matching and career tools.</p>
+      </div>
+      <div class="footer-col">
+        <h4>Platform</h4>
+        <a href="internships.html">Browse Internships</a>
+        <a href="resume-builder.html">Resume Builder</a>
+        <a href="courses.html">Courses</a>
+        <a href="dashboard.html">Dashboard</a>
+      </div>
+      <div class="footer-col">
+        <h4>AI Tools</h4>
+        <a href="chatbot.html">AI Chatbot</a>
+        <a href="mentor.html">AI Mentor</a>
+        <a href="mock-interview.html">Mock Interview</a>
+        <a href="skills.html">Skill Analysis</a>
+      </div>
+      <div class="footer-col">
+        <h4>Company</h4>
+        <a href="about.html">About</a>
+        <a href="contact.html">Contact</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>© 2026 AI Career Companion</p>
+    </div>
+  </div>
+</footer>
+
+<!-- ── Auth Modal ─────────────────────────────────────────────────────────── -->
+<div class="modal-overlay" id="auth-modal">
+  <div class="modal" style="max-width:400px">
+    <div class="modal-header">
+      <h3 id="auth-modal-title">Sign In</h3>
+      <button class="modal-close" onclick="closeAuth()">×</button>
+    </div>
+
+    <!-- Google Sign-In -->
+    <button class="btn-google" id="google-signin-btn" onclick="handleGoogleLogin()">
+      <svg viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.27-4.74 3.27-8.1z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+      Continue with Google
+    </button>
+
+    <div class="auth-divider">or</div>
+
+    <!-- Tabs -->
+    <div class="tabs">
+      <button class="tab active" id="tab-login" onclick="switchTab('login')">Sign In</button>
+      <button class="tab" id="tab-register" onclick="switchTab('register')">Register</button>
+    </div>
+    <br>
+
+    <!-- Login Panel -->
+    <form class="auth-panel active" id="panel-login" onsubmit="event.preventDefault(); handleLogin();">
+      <div class="form-group">
+        <label class="form-label">Email</label>
+        <input class="form-input" type="email" id="login-email" placeholder="you@university.edu" autocomplete="email">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input class="form-input" type="password" id="login-password" placeholder="••••••••" autocomplete="current-password">
+      </div>
+      <button type="submit" class="btn btn-primary btn-full" id="login-btn">Sign In</button>
+      <p style="text-align:center;font-size:0.78rem;margin-top:0.5rem;color:var(--text-muted)">
+        Demo: <code style="color:var(--accent)">admin@internhub.com</code> / <code style="color:var(--accent)">admin123</code>
+      </p>
+    </form>
+
+    <!-- Register Panel -->
+    <form class="auth-panel" id="panel-register" onsubmit="event.preventDefault(); handleRegister();">
+      <div class="form-group">
+        <label class="form-label">Email Address</label>
+        <input class="form-input" type="email" id="reg-email" placeholder="you@university.edu" autocomplete="email">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input class="form-input" type="password" id="reg-password" placeholder="Min. 6 characters" autocomplete="new-password">
+      </div>
+      <button type="submit" class="btn btn-primary btn-full" id="reg-btn">Create Account</button>
+    </form>
+  </div>
+</div>
+
+<script src="js/api.js"></script>
+<script src="js/global.js"></script>
+<script src="js/auth.js"></script>
+<style>
+  .tabs { display:flex;gap:.5rem;background:rgba(255,255,255,.04);border-radius:10px;padding:4px; }
+  .tab { flex:1;padding:.5rem;text-align:center;font-size:.85rem;font-weight:600;border-radius:8px;cursor:pointer;color:var(--text-muted);transition:var(--transition);border:none;background:none; }
+  .tab.active { background:var(--accent);color:#fff; }
+  .auth-panel { display:none;flex-direction:column;gap:1rem; }
+  .auth-panel.active { display:flex; }
+</style>
+<script>
+  if (isLoggedIn()) {
+    const user = JSON.parse(localStorage.getItem("user") || "{}");
+    const name = user.full_name || "Student";
+    document.getElementById("hero-public").style.display = "none";
+    document.getElementById("hero-logged-in").style.display = "block";
+    document.getElementById("hero-greeting").textContent = `Welcome back, ${name} 👋`;
+    
+    // Update nav buttons
+    document.querySelectorAll(".btn-primary.btn-sm").forEach(b => {
+      if(b.textContent === "Get Started") {
+        b.textContent = "Dashboard";
+        b.onclick = () => window.location.href = "dashboard.html";
+      }
+    });
+    document.querySelectorAll(".btn-secondary.btn-sm").forEach(b => {
+      if(b.textContent === "Sign In") {
+        b.textContent = "Profile";
+        b.onclick = () => window.location.href = "profile.html";
+      }
+    });
+  }
+
+  function showAuth(tab) {
+    document.getElementById("auth-modal").classList.add("open");
+    switchTab(tab);
+  }
+  function closeAuth() { document.getElementById("auth-modal").classList.remove("open"); }
+  function switchTab(tab) {
+    document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+    document.querySelectorAll(".auth-panel").forEach(p => p.classList.remove("active"));
+    document.getElementById(`tab-${tab}`).classList.add("active");
+    document.getElementById(`panel-${tab}`).classList.add("active");
+    document.getElementById("auth-modal-title").textContent = tab === "login" ? "Sign In" : "Create Account";
+  }
+
+  async function handleLogin() {
+    const email = document.getElementById("login-email").value.trim();
+    const password = document.getElementById("login-password").value;
+    const btn = document.getElementById("login-btn");
+    if (!email || !password) { showToast("Please fill all fields", "error"); return; }
+    if (btn.disabled) return;  // prevent double-click
+    btn.disabled = true; btn.textContent = "Signing in…";
+    try {
+      await login(email, password);
+      // login() redirects on success — if we reach here, something unexpected happened
+    } catch (e) {
+      showToast(e.message || "Login failed", "error");
+      btn.disabled = false;
+      btn.textContent = "Sign In";
+    }
+  }
+
+  async function handleRegister() {
+    const email = document.getElementById("reg-email").value.trim();
+    const password = document.getElementById("reg-password").value;
+    const btn = document.getElementById("reg-btn");
+    if (!email || !password) { showToast("Please fill all fields", "error"); return; }
+    if (password.length < 6) { showToast("Password must be at least 6 characters", "error"); return; }
+    if (btn.disabled) return;  // prevent double-click
+    btn.disabled = true; btn.textContent = "Creating account…";
+    try {
+      await register(email, password, "student");
+    } catch (e) {
+      showToast(e.message || "Registration failed", "error");
+      btn.disabled = false;
+      btn.textContent = "Create Account";
+    }
+  }
+
+  // Google OAuth handler
+  async function handleGoogleLogin() {
+    try {
+      const data = await apiFetch("/api/auth/google/url");
+      if (data.url) window.location.href = data.url;
+      else showToast("Google login not configured yet", "info");
+    } catch (e) {
+      showToast("Google sign-in coming soon", "info");
+    }
+  }
+
+  document.getElementById("auth-modal").addEventListener("click", e => {
+    if (e.target === e.currentTarget) closeAuth();
+  });
+
+  // Animate stat counters
+  const statObserver = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.querySelectorAll("[data-count]").forEach(el => {
+          const target = parseInt(el.dataset.count);
+          animateCounterWithSuffix(el, target, "+");
+        });
+        statObserver.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.3 });
+  const statsEl = document.querySelector(".stats-strip");
+  if (statsEl) statObserver.observe(statsEl);
+</script>
+</body>
+</html>

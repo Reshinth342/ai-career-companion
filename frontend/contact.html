@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Contact Us — AI Career Companion</title>
+  <meta name="description" content="Get in touch with the AI Career Companion team. Report issues, request features, or ask any questions.">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .pub-nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 1rem 2rem;
+      background: rgba(10,10,15,0.85);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--glass-border);
+    }
+    .pub-nav-links { display: flex; align-items: center; gap: 0.25rem; }
+
+    .page-hero { padding: 8rem 1.5rem 4rem; text-align: center; }
+    .page-label {
+      display: inline-block; font-size: 0.78rem; font-weight: 700;
+      letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent);
+      margin-bottom: 0.75rem;
+    }
+    .page-hero p { max-width: 520px; margin: 1rem auto 0; font-size: 1.05rem; }
+
+    /* Contact layout */
+    .contact-layout { display: grid; grid-template-columns: 1fr 1.4fr; gap: 2rem; padding: 3rem 0 5rem; align-items: start; }
+    @media(max-width:750px){ .contact-layout { grid-template-columns: 1fr; } }
+
+    /* Info cards */
+    .info-cards { display: flex; flex-direction: column; gap: 1rem; }
+    .info-card { padding: 1.5rem; display: flex; align-items: flex-start; gap: 1rem; }
+    .info-icon {
+      width: 48px; height: 48px; border-radius: 12px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center; font-size: 1.4rem;
+    }
+    .info-card h4 { margin-bottom: 0.25rem; font-size: 0.95rem; }
+    .info-card p, .info-card a { font-size: 0.875rem; color: var(--text-secondary); text-decoration: none; }
+    .info-card a:hover { color: var(--accent); }
+
+    /* Form card */
+    .form-card { padding: 2rem; }
+    .form-card h3 { margin-bottom: 1.5rem; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    @media(max-width:500px){ .form-grid { grid-template-columns: 1fr; } }
+
+    /* FAQ */
+    .faq-section { border-top: 1px solid var(--glass-border); padding: 4rem 0; }
+    .faq-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; margin-top: 2rem; }
+    @media(max-width:700px){ .faq-grid { grid-template-columns: 1fr; } }
+    .faq-item { padding: 1.5rem; }
+    .faq-item h4 { margin-bottom: 0.5rem; color: var(--text-primary); }
+    .faq-item p  { font-size: 0.875rem; }
+
+    /* Success state */
+    .success-msg {
+      display: none; text-align: center; padding: 2.5rem;
+      background: rgba(34,197,94,0.08); border: 1px solid rgba(34,197,94,0.2);
+      border-radius: var(--radius-lg);
+    }
+    .success-msg .icon { font-size: 3rem; margin-bottom: 1rem; }
+  </style>
+</head>
+<body>
+<div class="bg-gradient"></div>
+
+<!-- Public Navbar -->
+<nav class="pub-nav">
+  <a class="navbar-brand" href="index.html">⚡ AI Career Companion</a>
+  <div class="pub-nav-links">
+    <a href="index.html" class="nav-link">Home</a>
+    <a href="about.html" class="nav-link">About Us</a>
+    <a href="contact.html" class="nav-link active">Contact</a>
+    <div style="width:1px;height:20px;background:var(--glass-border);margin:0 0.5rem"></div>
+    <a href="index.html" class="btn btn-secondary btn-sm">Sign In</a>
+    <a href="index.html" class="btn btn-primary btn-sm">Get Started</a>
+  </div>
+</nav>
+
+<!-- Page Hero -->
+<div class="page-hero">
+  <div class="page-label">Get In Touch</div>
+  <h1>We're Here to <span class="gradient-text">Help</span></h1>
+  <p>Have a question, found a bug, or want to suggest a feature? We'd love to hear from you.</p>
+</div>
+
+<!-- Contact Layout -->
+<div class="container">
+  <div class="contact-layout">
+
+    <!-- Left: Info Cards -->
+    <div class="info-cards">
+      <div class="card info-card">
+        <div class="info-icon" style="background:rgba(108,99,255,0.15)">📧</div>
+        <div>
+          <h4>Email Us</h4>
+          <a href="mailto:support@AI Career Companion.ai">support@AI Career Companion.ai</a>
+          <p>We respond within 24 hours on weekdays.</p>
+        </div>
+      </div>
+      <div class="card info-card">
+        <div class="info-icon" style="background:rgba(0,212,170,0.12)">🐛</div>
+        <div>
+          <h4>Bug Reports</h4>
+          <a href="mailto:bugs@AI Career Companion.ai">bugs@AI Career Companion.ai</a>
+          <p>Found something broken? Let us know and we'll fix it fast.</p>
+        </div>
+      </div>
+      <div class="card info-card">
+        <div class="info-icon" style="background:rgba(245,158,11,0.15)">🏢</div>
+        <div>
+          <h4>Companies / Partnerships</h4>
+          <a href="mailto:partners@AI Career Companion.ai">partners@AI Career Companion.ai</a>
+          <p>Want to list internships or partner with us? Get in touch.</p>
+        </div>
+      </div>
+      <div class="card info-card">
+        <div class="info-icon" style="background:rgba(239,68,68,0.12)">⏰</div>
+        <div>
+          <h4>Response Time</h4>
+          <p>Monday – Friday: within 24 hours</p>
+          <p>Weekends: within 48 hours</p>
+        </div>
+      </div>
+
+      <!-- Social Links -->
+      <div class="card" style="padding:1.5rem">
+        <h4 style="margin-bottom:1rem">Follow Us</h4>
+        <div style="display:flex;gap:0.75rem;flex-wrap:wrap">
+          <a href="#" class="btn btn-secondary btn-sm">🐦 Twitter</a>
+          <a href="#" class="btn btn-secondary btn-sm">💼 LinkedIn</a>
+          <a href="#" class="btn btn-secondary btn-sm">🐙 GitHub</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Contact Form -->
+    <div class="card form-card">
+      <h3>Send Us a Message</h3>
+
+      <!-- Success State -->
+      <div class="success-msg" id="success-msg">
+        <div class="icon">🎉</div>
+        <h3>Message Sent!</h3>
+        <p style="color:var(--text-secondary)">Thanks for reaching out. We'll get back to you within 24 hours.</p>
+        <button class="btn btn-secondary" style="margin-top:1.25rem" onclick="resetForm()">Send Another</button>
+      </div>
+
+      <!-- Form -->
+      <form id="contact-form" onsubmit="handleSubmit(event)">
+        <div style="display:flex;flex-direction:column;gap:1rem">
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label">First Name *</label>
+              <input class="form-input" id="fname" placeholder="Jane" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Last Name *</label>
+              <input class="form-input" id="lname" placeholder="Doe" required>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Email Address *</label>
+            <input class="form-input" type="email" id="cemail" placeholder="you@university.edu" required>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Subject *</label>
+            <select class="form-select" id="csubject" required>
+              <option value="">Select a topic…</option>
+              <option value="general">General Enquiry</option>
+              <option value="bug">Bug Report</option>
+              <option value="feature">Feature Request</option>
+              <option value="account">Account Issue</option>
+              <option value="company">Company / Partnership</option>
+              <option value="ai">AI Recommendation Feedback</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Message *</label>
+            <textarea class="form-textarea" id="cmessage" rows="5" placeholder="Describe your question or issue in detail…" required></textarea>
+          </div>
+
+          <div style="display:flex;align-items:center;gap:0.5rem">
+            <input type="checkbox" id="consent" required style="accent-color:var(--accent);width:16px;height:16px">
+            <label for="consent" style="font-size:0.825rem;color:var(--text-secondary);cursor:pointer">
+              I agree that AI Career Companion may contact me at the email provided above.
+            </label>
+          </div>
+
+          <button class="btn btn-primary btn-full btn-lg" type="submit" id="submit-btn">
+            Send Message →
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- FAQ Section -->
+<section class="faq-section">
+  <div class="container">
+    <div class="page-label">FAQ</div>
+    <h2>Frequently Asked Questions</h2>
+    <div class="faq-grid">
+      <div class="card faq-item">
+        <h4>Is AI Career Companion free for students?</h4>
+        <p>Yes — completely free! Create an account, build your profile, upload your resume, and get AI recommendations at no cost.</p>
+      </div>
+      <div class="card faq-item">
+        <h4>How does the AI recommendation work?</h4>
+        <p>We use a hybrid model: 70% content-based filtering (cosine similarity of your skills vs internship requirements) + 30% collaborative filtering (what similar students applied to).</p>
+      </div>
+      <div class="card faq-item">
+        <h4>What file formats does resume upload support?</h4>
+        <p>Currently only PDF files are supported. The NLP engine extracts 100+ tech skills automatically from the text.</p>
+      </div>
+      <div class="card faq-item">
+        <h4>Can companies list internships directly?</h4>
+        <p>Admins can add, edit, and approve internship listings through the admin panel. Contact us at partners@AI Career Companion.ai to get your company onboarded.</p>
+      </div>
+      <div class="card faq-item">
+        <h4>How is my data protected?</h4>
+        <p>All passwords are hashed with bcrypt. API endpoints are protected by JWT tokens with 24-hour expiry. Your resume is stored locally and never shared.</p>
+      </div>
+      <div class="card faq-item">
+        <h4>How can I improve my match scores?</h4>
+        <p>Fill out your full profile — add skills, interests, preferred domain/location, and upload your resume. The more data the AI has, the better it matches.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer class="footer-premium">
+  <div class="container">
+    <div class="footer-grid">
+      <div>
+        <div class="footer-brand"><span class="gradient-text">⚡ AI Career Companion</span></div>
+        <p class="footer-desc">A Career Intelligence Product — helping students discover, prepare for, and land internships using AI-powered matching.</p>
+        <div class="footer-social"><a href="#">🐦</a><a href="#">💼</a><a href="#">🐙</a></div>
+      </div>
+      <div class="footer-col"><h4>Platform</h4><a href="internships.html">Internships</a><a href="resume-builder.html">Resume</a><a href="courses.html">Courses</a><a href="dashboard.html">Dashboard</a></div>
+      <div class="footer-col"><h4>AI Features</h4><a href="chatbot.html">AI Chatbot</a><a href="mentor.html">AI Mentor</a><a href="mock-interview.html">Mock Interview</a><a href="skills.html">Skills</a></div>
+      <div class="footer-col"><h4>Company</h4><a href="about.html">About Us</a><a href="contact.html">Contact</a><a href="#">Privacy</a><a href="#">Terms</a></div>
+    </div>
+    <div class="footer-bottom">
+      <p>© 2026 AI Career Companion · Built with FastAPI + Python AI Engine</p>
+    </div>
+  </div>
+</footer>
+
+<script src="js/api.js"></script>
+<script src="js/global.js"></script>
+<script>
+  function handleSubmit(e) {
+    e.preventDefault();
+    const btn = document.getElementById("submit-btn");
+    btn.disabled = true;
+    btn.textContent = "Sending…";
+
+    // Simulate form submission (replace with real API call if needed)
+    setTimeout(() => {
+      document.getElementById("contact-form").style.display = "none";
+      document.getElementById("success-msg").style.display = "block";
+      btn.disabled = false;
+      btn.textContent = "Send Message →";
+    }, 1200);
+  }
+
+  function resetForm() {
+    document.getElementById("contact-form").reset();
+    document.getElementById("contact-form").style.display = "block";
+    document.getElementById("success-msg").style.display = "none";
+  }
+</script>
+</body>
+</html>
