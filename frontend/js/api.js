@@ -3,7 +3,10 @@
  * All fetch calls go through apiFetch(), which attaches the JWT header.
  */
 
-const API_BASE = "http://localhost:8000";
+// Dynamic API_BASE to support both local development and production deployment
+const API_BASE = (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1") 
+  ? "http://localhost:8000" 
+  : "";
 
 async function apiFetch(endpoint, options = {}) {
   const token = localStorage.getItem("token");
