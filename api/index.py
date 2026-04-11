@@ -9,9 +9,5 @@ BACKEND_DIR = os.path.join(ROOT_DIR, "backend")
 sys.path.insert(0, BACKEND_DIR)
 sys.path.insert(0, ROOT_DIR)
 
-# Expose the FastAPI app
-try:
-    from backend.main import app
-except Exception as e:
-    print(f"Error loading backend main app: {e}")
-    raise
+# Expose the FastAPI app at the top-level so Vercel can detect it
+from main import app
