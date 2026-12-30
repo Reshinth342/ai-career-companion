@@ -14,7 +14,7 @@ let _authLoading = false;
 
 // ── Check for Google OAuth redirect tokens in URL ────────────────────────────
 (function () {
-  const params = new URLSearchParams(window.location.search);
+  const params = new URLSearchParams(window.location.hash.slice(1));
   const token = params.get("token");
   const role = params.get("role");
   const userId = params.get("userId");

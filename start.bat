@@ -1,20 +1,9 @@
 @echo off
-echo =============================================
-echo   InternHub AI — Starting Server
-echo =============================================
-
-cd /d "%~dp0backend"
-
-echo.
-echo [1/3] Installing Python dependencies...
-pip install -r requirements.txt --quiet
-
-echo.
-echo [2/3] Starting FastAPI server on http://localhost:8000
-echo    - API docs: http://localhost:8000/docs
-echo    - Frontend: Open frontend\index.html in your browser
-echo    - Admin:    admin@internhub.com / admin123
-echo.
-
-echo [3/3] Server starting (press Ctrl+C to stop)...
-python -m uvicorn main:app --reload --host 0.0.0.0 --port 8000
+setlocal
+cd /d "%~dp0backend" || exit /b 1
+if not exist ".venv\Scripts\python.exe" (
+  py -3.11 -m venv .venv || exit /b 1
+)
+".venv\Scripts\python.exe" -m pip install -r requirements.txt || exit /b 1
+echo Open http://localhost:8000/ after startup. Press Ctrl+C to stop.
+".venv\Scripts\python.exe" -m uvicorn main:app --host 127.0.0.1 --port 8000

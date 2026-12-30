@@ -208,19 +208,6 @@ def seed_database(db: Session):
 
     print("[Seed] Seeding database with companies and internships...")
 
-    # Create admin user
-    from auth import hash_password
-    admin_exists = db.query(models.User).filter(models.User.role == "admin").first()
-    if not admin_exists:
-        admin = models.User(
-            email="admin@internhub.com",
-            hashed_password=hash_password("admin123"),
-            role="admin"
-        )
-        db.add(admin)
-        db.commit()
-        print("[Seed] Admin created: admin@internhub.com / admin123")
-
     # Seed companies
     company_objs = []
     for c in COMPANIES:
@@ -231,6 +218,7 @@ def seed_database(db: Session):
 
     # Seed internships
     for i_data in INTERNSHIPS:
+        i_data = i_data.copy()
         idx = i_data.pop("company_idx")
         company = company_objs[idx]
         internship = models.Internship(company_id=company.id, **i_data)

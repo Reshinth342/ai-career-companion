@@ -1,5 +1,4 @@
 from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 import os
 
@@ -27,13 +26,7 @@ app = FastAPI(
     version="3.0.0"
 )
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+# The frontend and API share an origin. No cross-origin access is needed.
 
 # ── Register routers ──────────────────────────────────────────────────────────
 app.include_router(auth.router)
@@ -61,18 +54,12 @@ app.include_router(mentor.router)
 app.include_router(dashboard.router)
 app.include_router(matching.router)
 
-# ── Serve uploaded files ──────────────────────────────────────────────────────
-UPLOAD_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "uploads")
-os.makedirs(UPLOAD_DIR, exist_ok=True)
-app.mount("/uploads", StaticFiles(directory=UPLOAD_DIR), name="uploads")
-
-# ── Serve Frontend ────────────────────────────────────────────────────────────
-FRONTEND_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "frontend")
-if os.path.exists(FRONTEND_DIR):
-    app.mount("/", StaticFiles(directory=FRONTEND_DIR, html=True), name="frontend")
-
-
+# Keep uploads outside public static routes.
 @app.get("/api/health")
 def health():
     return {"status": "ok", "app": "InternHub AI"}
- 
+
+
+FRONTEND_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "frontend")
+if os.path.exists(FRONTEND_DIR):
+    app.mount("/", StaticFiles(directory=FRONTEND_DIR, html=True), name="frontend")

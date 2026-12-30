@@ -1,125 +1,45 @@
-# InternHub AI — Complete AI Internship Recommendation Platform
+# InternHub AI · Career Companion
 
-A production-ready, 3-layer web platform that recommends internships to students using a **Hybrid AI engine** (Content-Based + Collaborative Filtering).
+[![Account tests](https://github.com/Reshinth342/ai-career-companion/actions/workflows/auth.yml/badge.svg)](https://github.com/Reshinth342/ai-career-companion/actions/workflows/auth.yml)
 
-## 🚀 Quick Start
+Explore sample internships, match skills to openings and plan what to learn next. This project combines a browser dashboard with a FastAPI backend, SQLite and a hybrid recommendation engine. The seeded listings are examples, not verified vacancies.
 
-```bat
-# Double-click start.bat  OR run from PowerShell:
-.\start.bat
+## Try it on Windows
+
+1. Install Python 3.11. [Download the source](https://github.com/Reshinth342/ai-career-companion/archive/refs/heads/main.zip) and extract it.
+2. Double-click **start.bat**. It creates a virtual environment inside the backend folder and installs dependencies.
+3. Visit [the local dashboard](http://localhost:8000/) and create a student account. Use a sample profile for testing.
+4. Add skills and explore recommendations. The [API reference](http://localhost:8000/docs) is available while the server runs.
+
+## Manual setup
+
+From the repository root, use a Python 3.11 virtual environment.
+
+```sh
+cd backend
+python -m pip install -r requirements.txt
+python -m uvicorn main:app --host 127.0.0.1 --port 8000
 ```
 
-Then open **`frontend/index.html`** in your browser.
+## Accounts and upgrades
 
-| URL | Description |
-|-----|-------------|
-| `http://localhost:8000/docs` | FastAPI Swagger UI (all endpoints) |
-| `frontend/index.html` | Landing page / Login / Register |
-| `frontend/dashboard.html` | AI Recommendations dashboard |
-| `frontend/profile.html` | Student profile & resume upload |
-| `frontend/internships.html` | Browse & filter all internships |
-| `frontend/admin.html` | Admin panel |
+- Login verifies the supplied password. Registration creates students only. Use 12 or more characters within 72 UTF-8 bytes.
+- No default administrator is provisioned. To create a new administrator, run `python create_admin.py` from the backend folder with the virtual environment active. The tool never promotes an existing account.
+- The previous public demo admin identity is retired. Back up existing data, review existing accounts and administrative access, and invalidate earlier sessions before reconnecting an existing deployment. Review previous access to any uploaded files.
+- Set **INTERNHUB_JWT_SECRET** to a new private, randomly generated secret of at least 32 characters for persistent deployments. The local fallback changes at restart. Use the same private secret for all workers. Never commit it.
+- Google sign-in is optional. Configure GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET and GOOGLE_REDIRECT_URI on the server. The default callback is `http://localhost:8000/api/auth/google/callback`.
 
-## 🔑 Default Admin Account
-```
-Email:    admin@internhub.com
-Password: admin123
-```
+## Project map
 
-## 🏗️ Architecture
+| Area | Purpose |
+| --- | --- |
+| frontend | HTML, CSS, API client, authentication and dashboards |
+| backend/routes | Profiles, internships, applications, recommendations and admin APIs |
+| backend/ai | Sample data, recommendation logic and résumé analysis |
+| backend/test_auth.py | Isolated account and seed-data regression tests |
 
-```
-┌─────────────────────────────────────────────────────┐
-│              Presentation Layer (Frontend)           │
-│  index.html · dashboard.html · profile.html         │
-│  internships.html · admin.html                      │
-│  Vanilla HTML/CSS/JS · Glassmorphism Dark UI        │
-└──────────────────┬──────────────────────────────────┘
-                   │ REST API (JWT Auth)
-┌──────────────────▼──────────────────────────────────┐
-│           Application Layer (FastAPI Backend)        │
-│  /api/auth · /api/profile · /api/internships        │
-│  /api/applications · /api/recommendations · /admin  │
-└──────────────────┬──────────────────────────────────┘
-                   │
-┌──────────────────▼──────────────────────────────────┐
-│     Data + AI Layer (SQLite + Python AI Engine)     │
-│  SQLAlchemy ORM · Hybrid Recommender · Resume NLP   │
-│  Content-Based (TF-IDF) · Collaborative Filtering   │
-└─────────────────────────────────────────────────────┘
-```
+## Tests and deployment
 
-## 📁 Folder Structure
+From the backend directory, install pytest and run `python -m pytest -q test_auth.py`. Tests use an in-memory database. See the [account workflow](https://github.com/Reshinth342/ai-career-companion/actions/workflows/auth.yml) for the startup check.
 
-```
-ai f/
-├── start.bat              # One-click launcher
-├── frontend/
-│   ├── index.html         # Landing + auth
-│   ├── dashboard.html     # Student AI dashboard
-│   ├── profile.html       # Profile & resume upload
-│   ├── internships.html   # Browse & filter
-│   ├── admin.html         # Admin panel
-│   ├── css/style.css      # Design system
-│   └── js/
-│       ├── api.js         # JWT fetch wrapper
-│       └── auth.js        # Login/register/guard
-├── backend/
-│   ├── main.py            # FastAPI entry point
-│   ├── models.py          # SQLAlchemy ORM models
-│   ├── database.py        # DB engine + session
-│   ├── auth.py            # JWT + bcrypt
-│   ├── schemas.py         # Pydantic schemas
-│   ├── requirements.txt
-│   ├── routes/
-│   │   ├── auth.py
-│   │   ├── profile.py
-│   │   ├── internships.py
-│   │   ├── applications.py
-│   │   ├── recommendations.py
-│   │   └── admin.py
-│   └── ai/
-│       ├── resume_parser.py   # PDF → skills (NLP)
-│       ├── recommender.py     # Hybrid AI engine
-│       └── seed_data.py       # 10 companies, 20 internships
-└── uploads/
-    └── resumes/           # Student PDF resumes
-```
-
-## 🧠 AI Recommendation Engine
-
-The recommendation system uses a **Hybrid approach**:
-
-| Component | Method | Weight |
-|-----------|--------|--------|
-| Content-Based | Cosine similarity between student skills & internship requirements | 70% |
-| Collaborative | Item-based: what similar students applied to | 30% |
-| Bonuses | Domain match (+15%), Location match (+10%), CGPA (+5%) | Added |
-
-## 🔒 Security
-- JWT tokens (24h expiry) for all API calls
-- bcrypt password hashing
-- Role-based access (student / admin)
-- File type validation for resume uploads
-
-## 🗄️ Database Tables
-- `users` — accounts with role (student/admin)
-- `student_profiles` — skills, interests, CGPA, preferences
-- `companies` — company info
-- `internships` — listings with requirements
-- `applications` — student ↔ internship with status
-- `recommendation_logs` — AI recommendation history
-
-## 🌐 API Endpoints
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | `/api/auth/register` | Register user |
-| POST | `/api/auth/login` | Get JWT token |
-| GET/PUT | `/api/profile/me` | View/update profile |
-| POST | `/api/profile/resume` | Upload PDF, extract skills |
-| GET | `/api/internships` | List/search/filter |
-| POST | `/api/internships` | Create (admin) |
-| GET | `/api/recommendations` | AI recommendations |
-| POST | `/api/applications` | Apply |
-| GET | `/api/admin/analytics` | Platform analytics |
+This repository targets local development. SQLite and uploads need persistent storage. Keep databases, personal résumés and access tokens out of version control. Review storage, authentication, privacy and hosting requirements before collecting real applicant data. This update does not migrate a deployed database.

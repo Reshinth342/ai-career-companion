@@ -317,7 +317,7 @@
       </div>
       <button type="submit" class="btn btn-primary btn-full" id="login-btn">Sign In</button>
       <p style="text-align:center;font-size:0.78rem;margin-top:0.5rem;color:var(--text-muted)">
-        Demo: <code style="color:var(--accent)">admin@internhub.com</code> / <code style="color:var(--accent)">admin123</code>
+        Use your own account or choose Create Account to register.
       </p>
     </form>
 
@@ -329,7 +329,7 @@
       </div>
       <div class="form-group">
         <label class="form-label">Password</label>
-        <input class="form-input" type="password" id="reg-password" placeholder="Min. 6 characters" autocomplete="new-password">
+        <input class="form-input" type="password" id="reg-password" placeholder="Min. 12 characters" autocomplete="new-password">
       </div>
       <button type="submit" class="btn btn-primary btn-full" id="reg-btn">Create Account</button>
     </form>
@@ -404,7 +404,7 @@
     const password = document.getElementById("reg-password").value;
     const btn = document.getElementById("reg-btn");
     if (!email || !password) { showToast("Please fill all fields", "error"); return; }
-    if (password.length < 6) { showToast("Password must be at least 6 characters", "error"); return; }
+    if (password.length < 12) { showToast("Password must be at least 12 characters", "error"); return; }
     if (btn.disabled) return;  // prevent double-click
     btn.disabled = true; btn.textContent = "Creating account…";
     try {

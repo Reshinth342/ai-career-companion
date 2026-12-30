@@ -8,7 +8,18 @@ from sqlalchemy.orm import Session
 import models
 from database import get_db
 
-SECRET_KEY = "ai-internship-super-secret-key-2024"
+import os
+import secrets
+
+SECRET_KEY = os.environ.get("INTERNHUB_JWT_SECRET") or secrets.token_urlsafe(48)
+if len(SECRET_KEY) < 32:
+    raise RuntimeError("INTERNHUB_JWT_SECRET must contain at least 32 characters.")
+
+
+def account_enabled(user):
+    # Retire the publicly documented seed identity even in existing databases.
+    return bool(user and user.is_active and user.email.casefold() != "admin@internhub.com")
+
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 24  # 24 hours
 
@@ -16,7 +27,11 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/login")
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
-    return bcrypt.checkpw(plain_password.encode("utf-8"), hashed_password.encode("utf-8"))
+    try:
+        raw = plain_password.encode("utf-8")
+        return 0 < len(raw) <= 72 and bcrypt.checkpw(raw, hashed_password.encode("utf-8"))
+    except (ValueError, TypeError):
+        return False
 
 
 def hash_password(password: str) -> str:
@@ -40,13 +55,13 @@ def get_current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
         user_id: int = payload.get("sub")
-        if user_id is None:
+        if not isinstance(user_id, str) or not user_id.isdecimal() or len(user_id) > 18:
             raise credentials_exception
     except JWTError:
         raise credentials_exception
 
     user = db.query(models.User).filter(models.User.id == int(user_id)).first()
-    if user is None or not user.is_active:
+    if not account_enabled(user):
         raise credentials_exception
     return user
 

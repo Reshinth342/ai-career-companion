@@ -4,9 +4,7 @@
  */
 
 // Dynamic API_BASE to support both local development and production deployment
-const API_BASE = (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1") 
-  ? "http://localhost:8000" 
-  : "";
+const API_BASE = "";
 
 async function apiFetch(endpoint, options = {}) {
   const token = localStorage.getItem("token");
@@ -18,7 +16,7 @@ async function apiFetch(endpoint, options = {}) {
 
   const res = await fetch(`${API_BASE}${endpoint}`, { ...options, headers });
 
-  if (res.status === 401) {
+  if (res.status === 401 && endpoint !== "/api/auth/login") {
     // Token expired or invalid — clear auth and redirect to login
     localStorage.removeItem("token");
     localStorage.removeItem("role");
