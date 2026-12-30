@@ -44,7 +44,7 @@ def test_signup_and_login(client):
     assert c.post("/api/auth/login", json=user).status_code == 401
 
 
-def test_seed_and_legacy_account(client):
+def test_seed_and_legacy_account(client, monkeypatch):
     c, session = client
     with session() as db:
         seed_database(db)
@@ -52,4 +52,6 @@ def test_seed_and_legacy_account(client):
         db.add(models.User(email="admin@internhub.com", role="admin", hashed_password=auth.hash_password("sample-password")))
         db.commit()
     assert c.post("/api/auth/login", json={"email":"admin@internhub.com","password":"sample-password"}).status_code == 401
+    monkeypatch.setattr("routes.auth.GOOGLE_CLIENT_ID", "test-client")
+    monkeypatch.setattr("routes.auth.GOOGLE_CLIENT_SECRET", "test-only")
     assert c.get("/api/auth/google/callback?code=fixture&state=missing").status_code == 400
