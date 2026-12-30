@@ -830,3 +830,37 @@ body.light-mode .mobile-nav { background: rgba(245,245,250,0.95); }
   background: rgba(0,212,170,0.15);
   transform: translateY(-1px);
 }
+
+#home.hero{display:flex;justify-content:center;align-items:center;gap:5vw;padding:120px 5vw 70px;background:radial-gradient(ellipse at 80% 45%,#657bff24,transparent 55%),var(--bg-primary);text-align:left}
+#home .hero-content{max-width:530px;margin:0;text-align:left}
+#home h1{font-size:clamp(46px,5.6vw,84px);letter-spacing:-.055em;line-height:1.04;margin:22px 0}
+#home .hero-buttons{justify-content:flex-start;flex-wrap:wrap}
+.career-label{font-size:12px;letter-spacing:.14em;color:var(--accent)}
+.role-preview,.match-panel{position:relative;z-index:1;padding:clamp(18px,3vw,42px);background:var(--bg-card);border:1px solid var(--glass-border);border-radius:25px;box-shadow:0 24px 80px #1e388416}
+.role-preview{width:min(440px,100%);flex-shrink:0}
+.role-preview h2{font-size:clamp(21px,2vw,30px);letter-spacing:-.04em;margin:8px 0 20px}
+.role-switch{display:flex;gap:3px;padding:4px;background:var(--bg-secondary);border-radius:14px}
+.role-switch button,.match-panel select{cursor:pointer;border:none;background:var(--bg-secondary);color:var(--text-primary);padding:12px 4px;border-radius:10px;flex:1;font-weight:600}
+.role-switch button[aria-pressed=true]{background:#304edd;color:white}
+.skill-bar{font-size:14px;margin:22px 0;overflow-wrap:anywhere}
+.skill-bar strong{float:right}
+.skill-bar>div{background:var(--bg-secondary);border-radius:20px;height:10px;margin-top:8px;clear:both}
+.skill-bar i{display:block;background:linear-gradient(90deg,#315be7,#6e92ff);height:100%;border-radius:inherit}
+.skill-bar:nth-child(2) i{background:#12a58b}
+.skill-bar:nth-child(3) i{background:#9566df}
+.match-panel{margin:16px 0;padding:22px}
+.match-panel select{margin-left:12px;padding:10px}
+#career-score-num{display:grid;place-items:center;border-radius:50%;width:72px;height:72px;background:radial-gradient(closest-side,#203c83 83%,transparent 85%),conic-gradient(#7af6cf var(--progress,0%),#ffffff30 0);color:white;margin:auto}
+@media(max-width:960px){#home.hero{flex-direction:column;min-height:auto}#home .hero-content{width:100%}#home .role-preview{width:min(530px,100%)}.hero-stats{flex-wrap:wrap}}
+
+body nav.pub-nav{padding-right:80px}
+@media(max-width:760px){
+ body nav.pub-nav{display:flex;flex-wrap:wrap;height:auto;gap:6px;padding:12px 52px 10px 16px}
+ .pub-nav .navbar-brand{font-size:16px;white-space:nowrap}
+ .pub-nav .pub-nav-links{display:flex;gap:12px;flex-wrap:wrap}
+ .pub-nav .pub-nav-links .nav-link{padding:0;font-size:13px}
+ .pub-nav .pub-nav-links div,.pub-nav .pub-nav-links .btn-primary{display:none}
+ .pub-nav .pub-nav-links .btn-secondary{display:inline-flex;padding:6px}
+ body:has(#hero-public) .fab-ai,body:has(#hero-public) .mobile-nav{display:none}
+ #home.hero{padding-top:130px}
+}

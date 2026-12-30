@@ -1,8 +1,36 @@
+![ AI Career Companion ](docs/banner.svg)
+
+![Python 3.11](https://img.shields.io/badge/Python-3.11-122660?style=flat-square) ![FastAPI backend](https://img.shields.io/badge/FastAPI-backend-122660?style=flat-square) ![SQLite storage](https://img.shields.io/badge/SQLite-storage-122660?style=flat-square)
+
 # InternHub AI · Career Companion
 
 [![Account tests](https://github.com/Reshinth342/ai-career-companion/actions/workflows/auth.yml/badge.svg)](https://github.com/Reshinth342/ai-career-companion/actions/workflows/auth.yml)
 
 Explore sample internships, match skills to openings and plan what to learn next. This project combines a browser dashboard with a FastAPI backend, SQLite and a hybrid recommendation engine. The seeded listings are examples, not verified vacancies.
+
+**[Watch the walkthrough](docs/demo.gif) · [Windows setup](#try-it-on-windows) · [Full screenshot](docs/preview.jpg)**
+
+## Walkthrough
+
+Switch between Frontend, Data and Backend to see how a sample profile compares. After sign-in, filter the dashboard chart by internships or courses to compare your strongest matches.
+
+![Animated walkthrough of AI Career Companion](docs/demo.gif)
+
+<details>
+<summary>Desktop screenshot</summary>
+
+![Desktop view of AI Career Companion](docs/preview.jpg)
+
+</details>
+
+## How it fits together
+
+```mermaid
+flowchart LR
+  A[Student dashboard] --> B[FastAPI]
+  B <--> C[(SQLite)]
+  B --> D[Recommendation engine] --> A
+```
 
 ## Try it on Windows
 

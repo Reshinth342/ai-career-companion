@@ -26,7 +26,8 @@
 
   // ── 2. Theme Toggle ────────────────────────────────────────────────────────
   const savedTheme = localStorage.getItem("theme");
-  if (savedTheme === "light") document.body.classList.add("light-mode");
+  document.body.classList.toggle("light-mode", savedTheme !== "dark")
+  document.body.classList.toggle("dark-mode", savedTheme === "dark")
 
   const toggle = document.createElement("button");
   toggle.className = "theme-toggle";
@@ -35,6 +36,7 @@
   toggle.onclick = () => {
     document.body.classList.toggle("light-mode");
     const isLight = document.body.classList.contains("light-mode");
+    document.body.classList.toggle("dark-mode", !isLight);
     localStorage.setItem("theme", isLight ? "light" : "dark");
     toggle.innerHTML = isLight ? "☀️" : "🌙";
   };

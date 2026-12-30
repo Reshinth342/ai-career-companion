@@ -140,8 +140,9 @@
 <!-- ── Hero ──────────────────────────────────────────────────────────────── -->
 <section class="hero" id="home">
   <div class="hero-content fade-in" id="hero-public">
-    <h1>Find Internships That <span class="gradient-text">Actually Match You</span></h1>
-    <p>AI analyzes your skills, resume, and goals to recommend real opportunities. We don't just suggest — we prepare you.</p>
+    <b class="career-label">CAREER COMPANION &nbsp; / &nbsp; STUDENTS</b>
+    <h1>Find your next <span class="gradient-text">internship.</span></h1>
+    <p>Compare roles with your skills, see where you need practice and track your applications in one place.</p>
     <div class="hero-buttons">
       <button class="btn btn-primary btn-lg" onclick="showAuth('register')">Get Started Free →</button>
       <a href="#how-it-works" class="btn btn-secondary btn-lg">How it Works</a>
@@ -156,29 +157,28 @@
       <a href="internships.html" class="btn btn-secondary btn-lg">Browse Opportunities</a>
     </div>
   </div>
+<aside class="role-preview">
+    <b class="career-label">INTERACTIVE EXAMPLE</b>
+    <h2>How your skills match</h2>
+    <div class="role-switch"><button>Frontend</button><button>Data</button><button>Backend</button></div>
+    <div id="role-chart" aria-live="polite"></div>
+    <small>Sample profile · Choose a role to compare skills</small>
+  </aside>
 </section>
-
-<!-- ── Real Stats ────────────────────────────────────────────────────────── -->
-<div class="container fade-in" style="animation-delay: 0.2s">
-  <div class="stats-strip reveal-scale">
-    <div class="stat-item">
-      <strong data-count="500">0</strong>
-      <span>Internships Available</span>
-    </div>
-    <div class="stat-item">
-      <strong data-count="1000">0</strong>
-      <span>Students Guided</span>
-    </div>
-    <div class="stat-item">
-      <strong data-count="30">0</strong>
-      <span>AI Features</span>
-    </div>
-    <div class="stat-item">
-      <strong data-count="5">0</strong>
-      <span>Career Domains</span>
-    </div>
-  </div>
-</div>
+<script>
+  const examples = [
+    [['HTML & CSS',92],['JavaScript',78],['React',54]],
+    [['Python',84],['SQL',72],['Statistics',46]],
+    [['Python',84],['SQL',72],['REST APIs',63]]
+  ]
+  const switches = document.querySelectorAll('.role-switch button')
+  switches.forEach((button,i) => button.onclick = () => {
+    switches.forEach(b => b.setAttribute('aria-pressed', String(b === button)))
+    document.getElementById('role-chart').innerHTML = examples[i].map(([skill, value]) =>
+      '<div class="skill-bar">' + skill + '<strong>' + value + '%</strong><div><i style="width:' + value + '%"></i></div></div>').join('')
+  })
+  switches[0].click()
+</script>
 
 <!-- ── Real Value Section ────────────────────────────────────────────────── -->
 <section class="section">

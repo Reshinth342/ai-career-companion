@@ -119,6 +119,8 @@
         <h2>🎯 Top Recommendations</h2>
         <a href="internships.html" style="font-size:0.9rem;font-weight:600;color:var(--accent);text-decoration:none">View All Recommendations →</a>
       </div>
+      <div class="match-panel"><label>Compare matches <select id="match-kind"><option value="">All</option><option value="internship">Internships</option><option value="course">Courses</option></select></label>
+      <div id="match-bars" aria-live="polite"></div></div>
       <div class="rec-grid" id="top-recs-grid">
         <!-- Mixed top recs loaded here -->
         <div class="skeleton" style="height:280px"></div>
@@ -214,7 +216,9 @@
       
       document.getElementById("greeting").textContent = `Welcome back, ${name} 👋`;
       document.getElementById("readiness-summary").textContent = `You are ${score}% ready for ${role} roles`;
-      document.getElementById("career-score-num").textContent = score;
+      const dial = document.getElementById("career-score-num")
+      dial.textContent = score
+      dial.style.setProperty('--progress', Math.min(100, Math.max(0, Number(score) || 0)) + '%')
       document.getElementById("stat-apps").textContent = data.stats?.applications_sent || 0;
       
       // Render Sections
@@ -256,7 +260,29 @@
     const combined = [
       ...(internships || []).map(i => ({...i, type: 'internship'})),
       ...(courses || []).map(c => ({...c, type: 'course'}))
-    ].sort((a, b) => b.match_score - a.match_score).slice(0, 3);
+    ].sort((a, b) => b.match_score - a.match_score)
+    const selector = document.getElementById('match-kind')
+    const bars = document.getElementById('match-bars')
+    selector.onchange = () => {
+      const items = combined.filter(item => !selector.value || item.type === selector.value).slice(0, 3)
+      bars.replaceChildren()
+      if (!items.length) bars.textContent = 'No matches in this group yet.'
+      for (const item of items) {
+        const row = document.createElement('div')
+        row.className = 'skill-bar'
+        const n = Math.max(0, Math.min(100, Math.round(item.match_score) || 0))
+        const value = document.createElement('strong')
+        value.textContent = n + '%'
+        const track = document.createElement('div')
+        const fill = document.createElement('i')
+        fill.style.width = n + '%'
+        track.append(fill)
+        row.append(item.role || item.title || item.type, value, track)
+        bars.append(row)
+      }
+    }
+    selector.onchange()
+    combined.splice(3)
 
     grid.innerHTML = combined.map((item, idx) => {
       if (item.type === 'internship') return renderInternshipCard(item, idx);
@@ -394,7 +420,7 @@
       if (resp.ok) {
         showToast("Certificate uploaded! Course verified ✅");
         closeModal("verify-modal");
-        loadDashboard();
+        loadDashboardV2();
       } else {
         showToast("Error uploading certificate", "error");
       }
